@@ -1,7 +1,9 @@
 {
   "name": "robsturust",
-  "version": "0.2.1",
-  "description": "Add-on eksternal independen untuk Roblox Studio di Windows x64. Mengukur CPU dan RAM serta mengelola editor yang diminimalkan.",
+  "version": "0.1.0",
+  "description": "Independent external add-on for Roblox Studio on Windows x64. Measures CPU and RAM and manages minimized editors.",
+  "author": "Freezyle (AlvaStudio, Indonesia)",
+  "homepage": "https://github.com/FreezyleAlva/RobstuRust",
   "type": "module",
   "license": "UNLICENSED",
   "private": true,

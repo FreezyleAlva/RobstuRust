@@ -1,4 +1,4 @@
-# RobstuRust 0.2.0 · Keputusan teknis
+# RobstuRust 0.1.0 · Keputusan teknis
 
 Catatan pemeriksaan 31 Desember 2026. Angka dari sumber eksternal tidak dipakai sebagai benchmark RobstuRust.
 
@@ -12,9 +12,9 @@ Catatan pemeriksaan 31 Desember 2026. Angka dari sumber eksternal tidak dipakai 
 
 ### 2 · Pemulihan kualitas lama
 
-[error] Toolbar 0.1.0 hanya menyimpan nilai sebelum perubahan di memori. Setelah crash, nilai itu tidak bisa disimpulkan dari Level03.
+[error] Toolbar purwarupa hanya menyimpan nilai sebelum perubahan di memori. Setelah crash, nilai itu tidak bisa disimpulkan dari Level03.
 
-[solution] 0.2.0 menghapus penulisan kualitas, skrip RunScript, installer toolbar dan opsi tes tanpa plugin. Tidak ada lagi perubahan kualitas yang memerlukan pemulihan. [Plugin:SetSetting](https://create.roblox.com/docs/reference/engine/classes/Plugin#SetSetting) dapat menyimpan nilai yang memang dicatat saat plugin berjalan. Ia tidak dapat menemukan nilai yang hilang sebelum versi ini dibuat. Perintah migrasi membandingkan ukuran dan SHA-256 model asli sebelum penghapusan eksplisit. Tidak ada tindakan terhadap plugin lain.
+[solution] Versi publik 0.1.0 menghapus penulisan kualitas, skrip RunScript, installer toolbar dan opsi tes tanpa plugin. Tidak ada lagi perubahan kualitas yang memerlukan pemulihan. [Plugin:SetSetting](https://create.roblox.com/docs/reference/engine/classes/Plugin#SetSetting) dapat menyimpan nilai yang memang dicatat saat plugin berjalan. Ia tidak dapat menemukan nilai yang hilang sebelum versi ini dibuat. Perintah migrasi membandingkan ukuran dan SHA-256 model asli sebelum penghapusan eksplisit. Tidak ada tindakan terhadap plugin lain.
 
 ### 3 · Provenance
 

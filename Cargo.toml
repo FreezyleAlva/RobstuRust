@@ -1,6 +1,8 @@
 [package]
 name = "robsturust"
-version = "0.2.1"
+version = "0.1.0"
+authors = ["Freezyle (AlvaStudio, Indonesia)"]
+repository = "https://github.com/FreezyleAlva/RobstuRust"
 edition = "2021"
 rust-version = "1.85"
 publish = false

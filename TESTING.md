@@ -1,6 +1,6 @@
-# Validasi 0.2.1
+# Validasi 0.1.0
 
-Versi 0.2.1 memperjelas fungsi add-on dan pilihan paket. Logika pengelolaan proses tetap sama. Angka pengemasan GLB di bawah berasal dari pengujian versi 0.2.0.
+Versi 0.1.0 adalah penomoran rilis publik pertama. Angka pengemasan GLB di bawah berasal dari pengujian build internal sebelum penomoran ini.
 
 ## Hasil lokal
 
@@ -13,13 +13,14 @@ Versi 0.2.1 memperjelas fungsi add-on dan pilihan paket. Logika pengelolaan pros
 | glTF Validator dari Khronos | Fixture bertekstur dengan dua nama gambar yang mengacu ke URI yang sama. Nol error, nol warning. |
 | HTML lokal | Interaksi browser headless pada 390 dan 1360 piksel. Pemilih enam metrik, pemilih proses, slider, lebar konten dan error JavaScript diperiksa pada data sintetis. |
 | Roblox Studio dan Windows nyata | Belum dijalankan. Belum ada bukti peningkatan RAM, CPU atau frame time pada Studio. Plugin pihak ketiga serta beberapa klien nyata belum diuji. |
-| GitHub Actions dan attestation | Berkas workflow disiapkan. Belum dijalankan di GitHub. |
+| GitHub Actions | Workflow Windows x64 [lulus pada commit 2d00c57](https://github.com/FreezyleAlva/RobstuRust/actions/runs/52895017118). |
+| Attestation rilis | Belum dijalankan. Workflow rilis berjalan saat tag versi dikirim. |
 
 ### Pengemasan GLB saja
 
 Fixture sintetis berisi buffer inline 24 MiB dan 48 referensi ke PNG lokal yang sama. Ini uji pengemasan, di luar Roblox Studio. Pengujian Linux x64 memakai build release, satu pasangan pemanasan dan tujuh pasangan terukur dengan urutan dibalik bergantian. Waktu CPU menjumlahkan waktu user dan kernel, bukan durasi dinding.
 
-| Median | 0.1.0 | 0.2.0 |
+| Median | Purwarupa | Build internal terbaru |
 | --- | ---: | ---: |
 | Waktu CPU pengemasan | 743,95 ms | 106,82 ms |
 | Puncak RSS | 65,06 MiB | 65,07 MiB |
@@ -44,8 +45,8 @@ npm.cmd run build
 npm.cmd test
 npm.cmd run verify
 npm.cmd pack --ignore-scripts
-npx.cmd --yes .\robsturust-0.2.1.tgz --verify
-npx.cmd --yes .\robsturust-0.2.1.tgz normal --dry-run
+npx.cmd --yes .\robsturust-0.1.0.tgz --verify
+npx.cmd --yes .\robsturust-0.1.0.tgz normal --dry-run
 ```
 
 ## Matriks verifikasi di PC dengan Studio

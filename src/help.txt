@@ -1,5 +1,6 @@
-RobstuRust 0.2.1   |   Add-on eksternal untuk Roblox Studio   |   Windows x64
+RobstuRust 0.1.0   |   Add-on eksternal untuk Roblox Studio   |   Windows x64
 
+Dibuat di Indonesia oleh Freezyle, AlvaStudio.
 Proyek independen. Jalankan di luar Studio melalui npx atau robsturust.exe.
 Roblox Studio harus sudah terpasang. Tidak perlu memasang plugin.
 
@@ -11,7 +12,7 @@ Roblox Studio harus sudah terpasang. Tidak perlu memasang plugin.
   trace           Rekam RAM serta CPU Studio dan PC. Termasuk proses baru saat Play Test.
   watch           Ukur satu proses Studio terbuka selama 20 detik.
   glb FILE.gltf   Kemas ekspor glTF lokal. --out FILE.glb boleh sebelum atau sesudah input.
-  remove-toolbar  Lepas hanya toolbar RobstuRust v0.1.0 yang cocok, setelah Studio ditutup.
+  remove-toolbar  Lepas hanya toolbar purwarupa RobstuRust yang cocok, setelah Studio ditutup.
 
 Opsi
   --studio PATH       Lokasi RobloxStudio.exe atau RobloxStudioBeta.exe untuk normal,

@@ -13,9 +13,9 @@ test('help and version are independent of current directory',()=>{
   const help=invoke(['--help']).stdout;
   assert.match(help,/bench/);
   assert.match(help,/add-on eksternal/i);
-  assert.match(pkg.description,/add-on eksternal/i);
+  assert.match(pkg.description,/external add-on/i);
   const readme=readFileSync(join(root,'README.md'),'utf8');
-  assert.match(readme.split('\n')[2],/add-on eksternal/i);
+  assert.match(readme.split('\n')[2],/external add-on/i);
   assert.ok(readme.includes('robsturust-'+pkg.version+'.tgz'));
   assert.ok(readme.includes('RobstuRust-'+pkg.version+'.zip'));
   assert.match(invoke(['--help']).stdout,new RegExp(pkg.version.replaceAll('.','\\.')));

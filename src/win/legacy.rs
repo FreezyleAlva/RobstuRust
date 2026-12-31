@@ -19,7 +19,7 @@ pub fn remove() -> AppResult<()> {
     }
     let meta = fs::symlink_metadata(&path).map_err(|e| e.to_string())?;
     if !meta.is_file() || meta.len() != 3355 {
-        return Err("Plugin berbeda dari v0.1.0. Dibiarkan utuh.".into());
+        return Err("Plugin berbeda dari toolbar purwarupa. Dibiarkan utuh.".into());
     }
     let mut data = [0u8; 3355];
     fs::File::open(&path)
@@ -40,9 +40,9 @@ pub fn remove() -> AppResult<()> {
     };
     let hash: String = digest.iter().map(|v| format!("{v:02x}")).collect();
     if status != 0 || hash != LEGACY_SHA256 {
-        return Err("Isi toolbar berbeda dari v0.1.0. Dibiarkan utuh.".into());
+        return Err("Isi toolbar berbeda dari purwarupa. Dibiarkan utuh.".into());
     }
     fs::remove_file(&path).map_err(|e| e.to_string())?;
-    println!("Toolbar v0.1.0 dilepas. Periksa sendiri nilai grafis lama di Studio.");
+    println!("Toolbar purwarupa dilepas. Periksa sendiri nilai grafis lama di Studio.");
     Ok(())
 }
