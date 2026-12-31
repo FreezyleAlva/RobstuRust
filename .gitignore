@@ -1,0 +1,13 @@
+/target/
+node_modules/
+/reports/
+/*.tgz
+/*.json.tmp
+*.pdb
+.env
+.DS_Store
+
+/native/
+/*.code-workspace
+*.exe
+/dist/

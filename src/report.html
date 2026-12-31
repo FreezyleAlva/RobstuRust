@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RobstuRust · Laporan sesi Studio</title>
+<style>
+:root{font:15px "Segoe UI",Inter,Arial,sans-serif;color:#122942;background:#f1f5f9;--muted:#52677b;--blue:#1459b8;--line:#dbe3ed}
+*{box-sizing:border-box}body,h1,h2,p{margin:0}header{background:#102b47;color:white}.wrap{max-width:1120px;margin:auto;width:92%}
+header .wrap,.split,.controls,.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header .wrap{min-height:65px;padding:12px 0}.brand{font-size:19px;font-weight:700;letter-spacing:-.5px;justify-content:flex-start}
+.tag{font-size:12px;font-weight:600;letter-spacing:1.1px;color:#bed5ed}h1{font-size:clamp(25px,3.5vw,38px);letter-spacing:-1.3px;line-height:1.1;margin:6px 0 10px}h2{font-size:18px;letter-spacing:-.4px}p{line-height:1.5;color:var(--muted)}
+main{padding:30px 0}button,select{color:inherit;font:600 14px "Segoe UI",sans-serif;background:white;border:1px solid #c8d4e2;padding:9px 14px;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:var(--blue)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f58a49}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 17px}
+section,article{border:1px solid var(--line);background:white;border-radius:13px;padding:21px 23px;min-width:0}
+article{padding:18px 20px}article b{font-size:26px;display:block;font-variant-numeric:tabular-nums;letter-spacing:-.8px;margin-top:9px}
+article small, .sub{color:var(--muted);font-size:13px}article small{display:block;margin-top:5px}
+section{margin-bottom:16px}.controls{gap:8px}#plot{width:100%;height:242px;display:block;touch-action:pan-y;cursor:crosshair}
+#metric{background:#e8f1ff;color:#174f9a;border-color:transparent}#legend{display:flex;gap:11px 21px;flex-wrap:wrap;font-size:13px;padding:15px 0 6px}
+#legend span{display:flex;align-items:center;gap:6px}i{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:4px}
+#pointer{display:flex;align-items:center;gap:14px;padding:8px 0 0}input{flex:1;min-width:0;accent-color:var(--blue)}
+output{font:600 14px Consolas,monospace;white-space:nowrap;color:var(--blue)}
+.note{font-size:13px;padding-top:10px}.scroll{overflow-x:auto;margin-top:9px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:13px 9px;white-space:nowrap}td{border-top:1px solid #e8edf3}th{font-weight:600;color:var(--muted);font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}td:first-child{font-weight:600}
+.tip{padding:19px 22px;border-left:4px solid #dd6834;border-radius:0 10px 10px 0;background:#fff6ee}
+.tip p{color:#533c2b;font-size:14px;margin-top:5px}footer{padding:14px 0;font-size:12px;color:var(--muted)}#missed{color:#964416}
+@media(max-width:720px){#stats{grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}article{padding:13px}article b{font-size:22px}section{padding:16px}main{padding-top:20px}#plot{height:215px}.controls{width:100%}select{flex:1;max-width:100%;font-size:13px}#print{display:none}.tag{font-size:10px}#stats .sub{font-size:12px}article small{font-size:11px}header .wrap{gap:5px}.wrap{width:94%}}
+@media(max-width:760px){
+ table,tbody,tr,td{display:block;width:100%}thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ tr{padding:6px 0 10px;border-top:1px solid var(--line)}td{display:flex;justify-content:space-between;align-items:center;gap:4px;border:0;padding:6px 0;font-size:13px}
+ td:first-child{justify-content:flex-start;font-size:15px}td:not(:first-child)::before{font-size:12px;color:var(--muted);font-weight:500}
+ td:nth-child(2)::before{content:"Rentang"}td:nth-child(3)::before{content:"Puncak RAM"}td:nth-child(4)::before{content:"Δ RAM"}td:nth-child(5)::before{content:"Δ commit privat"}td:nth-child(6)::before{content:"Puncak CPU"}
+}
+@media print{body{background:white}#print,#pointer,select{display:none}section,article{break-inside:avoid}main{padding:10px 0}.wrap{width:100%}*{print-color-adjust:exact}header .wrap {min-height:42px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" fill="#ff894b"/><path fill="none" stroke="#102b47" stroke-width="3.2" d="M9 24V8h8a5 5 0 0 1 0 10H9m8 0 6 6"/></svg>RobstuRust</div><span class="tag" id="label">LAPORAN LOKAL &nbsp; / &nbsp; WINDOWS x64</span></div></header>
+<main class="wrap">
+<div class="split"><div><h1>Kinerja Roblox Studio</h1><p id="subtitle"></p></div><button id="print">Cetak laporan</button></div>
+<div id="stats"></div>
+<section>
+<div class="split"><h2 id="chartTitle">Aktivitas per proses</h2><div class="controls">
+<select id="metric" aria-label="Pilih metrik"><option value="private">Commit privat</option><option value="ram">Working set</option><option value="resident">RAM privat</option><option value="system_cpu">CPU seluruh PC</option><option value="cpu">CPU</option><option value="free">RAM tersedia di PC</option></select>
+<select id="series" aria-label="Pilih proses"><option value="all">Semua proses</option></select></div></div>
+<div id="legend" aria-live="polite"></div>
+<canvas id="plot" aria-label="Riwayat penggunaan sumber daya"></canvas>
+<div id="pointer"><output id="readout"></output><input aria-label="Lihat detik lainnya" type="range" id="pos" min="0" step="1"></div>
+<p class="note" id="explain"></p><p class="note" id="missed" hidden></p>
+</section>
+<section><div class="split"><h2>Ringkasan proses</h2><span class="sub">Perubahan sejak sampel pertama setiap proses</span></div>
+<div class="scroll"><table><thead><tr><th>Proses</th><th>Rentang</th><th>Puncak RAM</th><th>Δ RAM</th><th>Δ commit privat</th><th>Puncak CPU</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<div class="tip"><strong>Cara memeriksa kenaikan memori</strong><p>Bandingkan proses yang sama setelah beberapa siklus Play dan Stop. Tunggu sampai pemuatan aset selesai. Jika commit privat terus bertambah saat kondisi sudah sama, periksa Memory di Developer Console dan Script Memory di Scene Analysis. Satu lonjakan belum membuktikan ada kebocoran.</p></div>
+<footer>Proses Studio yang dipantau mencakup RobloxStudio.exe dan RobloxStudioBeta.exe yang terbaca pada sesi ini. Angka puncak berasal dari sampel sekali per detik. Laporan ini tidak mengirim data.</footer>
+</main>
+<script type="application/json" id="session">__TRACE_JSON__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const data=JSON.parse($('session').textContent), F=data.frames, duration=F.at(-1).t;
+const colors=['#155bc3','#da531f','#00806f','#844bbf','#9e325d','#647700','#007aab','#915222'];
+const format=(n,d=0)=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:d,minimumFractionDigits:d});
+const time=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const sign=n=>(n>0?'+':'')+format(n,1);
+const dot=c=>'<i style="background:'+c+'"></i>';
+const series=new Map(), index=F.map(frame=>new Map(frame.processes.map(p=>[p.id,p])));
+let peak=0,peakCommit=0,free=Infinity,missed=0;
+for(const frame of F){
+  let total=0;
+  for(const p of frame.processes){
+    if(!series.has(p.id)){
+      series.set(p.id,{name:'Studio '+p.id,first:p,last:p,from:frame.t,to:frame.t,color:colors[series.size%colors.length],max:0,high:null});
+      $('series').add(new Option('Studio '+p.id,p.id));
+    }
+    const row=series.get(p.id); row.last=p;row.to=frame.t;row.max=Math.max(row.max,p.ram);
+    if(p.cpu!=null)row.high=Math.max(row.high||0,p.cpu);
+    total+=p.private;
+  }
+  peak=Math.max(peak,frame.processes.length); peakCommit=Math.max(peakCommit,total);free=Math.min(free,frame.free);missed+=frame.missed;
+}
+$('subtitle').textContent=F.length+' sampel · '+data.logical_cpus+' CPU logis · '+format(data.total_mib/1024,1)+' GiB RAM terdeteksi';
+function card(title,val,detail){return '<article><span class="sub">'+title+'</span><b>'+val+'</b><small>'+detail+'</small></article>'}
+$('stats').innerHTML=card('Durasi rekaman',time(duration),'menit dan detik')+card('Studio bersamaan',peak,'proses terbaca di puncak')+card('Puncak commit privat',format(peakCommit/1024,2)+' GiB','gabungan proses Studio')+card('Sisa RAM terendah',format(free/1024,2)+' GiB','seluruh sistem');
+if(missed){$('missed').hidden=false;$('missed').textContent=missed+' sampel proses tidak terbaca. Total pada titik tersebut bisa lebih rendah.'}
+for(const r of series.values()){
+ $('rows').insertAdjacentHTML('beforeend','<tr><td>'+dot(r.color)+r.name+'</td><td>'+time(r.from)+' – '+time(r.to)+'</td><td>'+format(r.max)+' MiB</td><td>'+sign(r.last.ram-r.first.ram)+' MiB</td><td>'+sign(r.last.private-r.first.private)+' MiB</td><td>'+(r.high==null?'—':format(r.high,1)+'%')+'</td></tr>');
+}
+const plot=$('plot'),slider=$('pos');slider.max=F.length-1;slider.value=slider.max;
+const explanations={
+ resident:'RAM privat adalah bagian working set yang tidak dipakai bersama proses lain. Garis kosong berarti penghitung tidak tersedia.',
+ system_cpu:'CPU seluruh PC termasuk Roblox Studio, editor eksternal, Luau LSP, Windows, dan program lain.',
+ private:'Commit privat ialah memori yang dialokasikan khusus untuk proses. Sebagiannya bisa berada di luar RAM fisik.',
+ ram:'RAM fisik menunjukkan working set per proses. Halaman memori bersama dapat terhitung di beberapa proses.',
+ cpu:'CPU dihitung dari perubahan waktu proses terhadap seluruh CPU logis. Sampel pertama tiap proses belum memiliki interval pembanding.',
+ free:'RAM yang tersedia untuk seluruh PC dipengaruhi Studio, Windows dan aplikasi lain.'
+};
+let left=57,right=0;
+function draw(){
+ const metric=$('metric').value,all=metric==='free'||metric==='system_cpu',units=metric==='cpu'||metric==='system_cpu'?'%':' MiB';
+ $('series').disabled=all;
+ $('explain').textContent=explanations[metric];
+ const lines=all?[[0,{name:'Seluruh PC',color:'#16766c'}]]:[...series].filter(([k])=>$('series').value==='all'||String(k)===$('series').value);
+ const v=(i,k)=>all?F[i][metric]:index[i].get(k)?.[metric],at=Number(slider.value);
+ let maximum=0;
+ for(const [id] of lines)for(let i=0;i<F.length;i++)maximum=Math.max(maximum,v(i,id)||0);
+ const step=Math.pow(10,Math.floor(Math.log10(Math.max(maximum,1)/4)));
+ const top=Math.max(1,Math.ceil(maximum/(step*4))*step*4);
+ $('legend').innerHTML=lines.map(([id,s])=>{const val=v(at,id);return '<span>'+dot(s.color)+s.name+' <b>'+(val==null?'—':format(val,1)+units)+'</b></span>'}).join('');
+ $('readout').value=time(F[at].t)+' / '+time(duration);
+ const w=plot.clientWidth,h=plot.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
+ plot.width=Math.round(w*dpr);plot.height=Math.round(h*dpr);
+ const c=plot.getContext('2d');c.scale(dpr,dpr);c.font='12px Segoe UI, Arial';
+ left=top>=10000?66:52;right=w-21;const bottom=h-30;
+ const x=t=>left+(right-left)*t/Math.max(1,duration),y=n=>bottom-(bottom-17)*n/top;
+ c.textAlign='right';c.lineWidth=1;
+ for(let i=0;i<=4;i++){const level=top*i/4,Y=y(level);c.fillStyle='#586b82';c.fillText(format(level,top<10?2:(top%4===0?0:1)),left-9,Y+4);c.strokeStyle='#e0e8f1';c.beginPath();c.moveTo(left,Y);c.lineTo(right,Y);c.stroke()}
+ c.textAlign='center';const ticks=Math.min(Math.max(1,Math.floor(duration)),w<500?3:6);
+ for(let i=0;i<=ticks;i++){let t=duration*i/ticks;c.fillText(time(t),x(t),h-8)}
+ c.lineJoin='round';
+ for(const [id,s] of lines){
+   c.lineWidth=2.35;c.strokeStyle=s.color;c.beginPath();let active=false;
+   F.forEach((f,i)=>{const n=v(i,id);if(n==null){active=false;return}if(active)c.lineTo(x(f.t),y(n));else c.moveTo(x(f.t),y(n));active=true});c.stroke();
+ }
+ const X=x(F[at].t);c.lineWidth=1;c.strokeStyle='#7691aa';c.setLineDash([4,3]);c.beginPath();c.moveTo(X,13);c.lineTo(X,bottom);c.stroke();c.setLineDash([]);
+ for(const [id,s] of lines){const n=v(at,id);if(n==null)continue;c.fillStyle=s.color;c.lineWidth=1.6;c.strokeStyle='white';c.beginPath();c.arc(X,y(n),4.8,0,Math.PI*2);c.fill();c.stroke()}
+}
+function seek(event){const u=(event.clientX-plot.getBoundingClientRect().left-left)/(right-left);slider.value=Math.round(Math.min(1,Math.max(0,u))*(F.length-1));draw()}
+plot.onpointerdown=plot.onpointermove=seek;slider.oninput=draw;$('series').onchange=$('metric').onchange=draw;$('print').onclick=()=>window.print();window.onresize=draw;window.onbeforeprint=draw;window.onafterprint=draw;draw();
+</script></body>
+</html>

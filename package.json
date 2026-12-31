@@ -1,0 +1,29 @@
+{
+  "name": "robsturust",
+  "version": "0.2.1",
+  "description": "Add-on eksternal independen untuk Roblox Studio di Windows x64. Mengukur CPU dan RAM serta mengelola editor yang diminimalkan.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "bin": {
+    "robsturust": "bin/cli.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin/",
+    "native/robsturust.exe",
+    "native/sha256.txt",
+    "src/help.txt",
+    "THIRD_PARTY.md",
+    "notices/",
+    "TESTING.md",
+    "RESEARCH.md"
+  ],
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/node.test.mjs",
+    "verify": "node bin/cli.mjs --verify"
+  }
+}

@@ -1,0 +1,32 @@
+RobstuRust 0.2.1   |   Add-on eksternal untuk Roblox Studio   |   Windows x64
+
+Proyek independen. Jalankan di luar Studio melalui npx atau robsturust.exe.
+Roblox Studio harus sudah terpasang. Tidak perlu memasang plugin.
+
+  start           Jalankan Boost di konsol Rust sendiri. npm dan Node bisa keluar.
+  boost           Kelola editor lama yang sudah diminimalkan 8 detik. Ctrl+C untuk berhenti.
+  bench           Uji Normal dan Boost pada jendela yang sama dengan grafis dan plugin tetap.
+  doctor          Periksa instalasi, tanda tangan, CPU logis, RAM dan PID Studio.
+  normal          Buka Studio. Bila sudah ada sesi, gunakan --new untuk membuka lagi.
+  trace           Rekam RAM serta CPU Studio dan PC. Termasuk proses baru saat Play Test.
+  watch           Ukur satu proses Studio terbuka selama 20 detik.
+  glb FILE.gltf   Kemas ekspor glTF lokal. --out FILE.glb boleh sebelum atau sesudah input.
+  remove-toolbar  Lepas hanya toolbar RobstuRust v0.1.0 yang cocok, setelah Studio ditutup.
+
+Opsi
+  --studio PATH       Lokasi RobloxStudio.exe atau RobloxStudioBeta.exe untuk normal,
+                      doctor, boost atau bench. Tanda tangan Roblox tetap diperiksa.
+  --place PATH        Buka file .rbxl atau .rbxlx dengan normal.
+  --dry-run           Lihat argumen normal tanpa membuka Studio.
+  --seconds N         start/boost 10..14400, bench 15..600 per fase, trace 5..3600,
+                      watch 5..600. Standar 1800, 45, 120 dan 20 detik.
+  --pid N             Batasi start, boost atau bench ke satu kandidat. Pilih PID untuk watch.
+  --idle-timers       Opsional di start, boost dan bench. Dapat mengubah ketepatan timer latar.
+  --delay N           Jeda 0..60 detik sebelum trace. Gunakan 8 untuk berpindah ke Studio.
+  --reverse           Uji Boost lebih dahulu di bench.
+  --out FILE.json     Hasil watch, bench atau trace. trace juga menerima FILE.html.
+  --version           Tampilkan versi.
+
+Biarkan proses server, klien, ekspor dan animasi penting selalu terlihat.
+Kebijakan memori aktif hanya ketika RAM tersedia di bawah 15%.
+Tidak ada pengaturan kualitas atau pengubahan status plugin.

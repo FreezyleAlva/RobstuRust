@@ -1,0 +1,70 @@
+# Validasi 0.2.1
+
+Versi 0.2.1 memperjelas fungsi add-on dan pilihan paket. Logika pengelolaan proses tetap sama. Angka pengemasan GLB di bawah berasal dari pengujian versi 0.2.0.
+
+## Hasil lokal
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Rust portable di Linux x64 | 20 tes lulus. Mencakup pemilihan target, jeda, pemulihan, batas opsi, hasil regresi, ambang RAM, GLB dan dua nama executable. |
+| Node.js | 9 tes lulus. Termasuk perubahan biner, profil Luau LSP, penolakan sampel bias dan beban yang berpindah ke proses lain. Dua tes simulasi memeriksa argumen GitHub CLI dan penolakan verifikasi, tanpa menghubungi GitHub. |
+| Format dan Clippy | Target Linux dan Windows GNU x64 lolos dengan peringatan dianggap gagal. |
+| Windows x64 | Kompilasi silang program rilis dan kompilasi tes. Biner lokal memakai target GNU. Workflow publik membangun ulang dengan toolchain Windows. |
+| glTF Validator dari Khronos | Fixture bertekstur dengan dua nama gambar yang mengacu ke URI yang sama. Nol error, nol warning. |
+| HTML lokal | Interaksi browser headless pada 390 dan 1360 piksel. Pemilih enam metrik, pemilih proses, slider, lebar konten dan error JavaScript diperiksa pada data sintetis. |
+| Roblox Studio dan Windows nyata | Belum dijalankan. Belum ada bukti peningkatan RAM, CPU atau frame time pada Studio. Plugin pihak ketiga serta beberapa klien nyata belum diuji. |
+| GitHub Actions dan attestation | Berkas workflow disiapkan. Belum dijalankan di GitHub. |
+
+### Pengemasan GLB saja
+
+Fixture sintetis berisi buffer inline 24 MiB dan 48 referensi ke PNG lokal yang sama. Ini uji pengemasan, di luar Roblox Studio. Pengujian Linux x64 memakai build release, satu pasangan pemanasan dan tujuh pasangan terukur dengan urutan dibalik bergantian. Waktu CPU menjumlahkan waktu user dan kernel, bukan durasi dinding.
+
+| Median | 0.1.0 | 0.2.0 |
+| --- | ---: | ---: |
+| Waktu CPU pengemasan | 743,95 ms | 106,82 ms |
+| Puncak RSS | 65,06 MiB | 65,07 MiB |
+| Ukuran keluaran | 72,05 MiB | 25,00 MiB |
+
+Puncak RAM praktis sama. Pengulangan URI memberikan keuntungan ukuran khusus pada fixture ini. Hasil tidak memprediksi map biasa, FPS atau pemakaian RAM Studio. Reproduksi dengan dua biner release Linux yang dibangun dari versi masing-masing.
+
+```bash
+python3 tools/qa/bench_glb.py /path/to/v1/robsturust /path/to/v2/robsturust
+```
+
+## Jalankan tes dari source di Windows
+
+```powershell
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo build --locked
+npm.cmd ci --prefix tools/qa --ignore-scripts
+node tools/qa/verify.mjs
+npm.cmd run build
+npm.cmd test
+npm.cmd run verify
+npm.cmd pack --ignore-scripts
+npx.cmd --yes .\robsturust-0.2.1.tgz --verify
+npx.cmd --yes .\robsturust-0.2.1.tgz normal --dry-run
+```
+
+## Matriks verifikasi di PC dengan Studio
+
+Gunakan salinan proyek. Catat Windows, CPU logis, kapasitas RAM, versi Studio, resolusi, level Edit dan Play, plugin, durasi, kamera, kondisi cache dan status agen. Simpan pekerjaan sebelum setiap pembukaan ulang. Jangan terbitkan place yang dipakai untuk uji negatif.
+
+1. **Peluncuran.** Jalankan doctor. Periksa identitas instalasi dan PID. normal tanpa argumen tambahan tidak boleh menambah proses saat sudah ada Studio. normal --new harus meneruskan permintaan membuka proses baru. Coba nama file place dengan spasi. Coba file palsu dengan nama yang cocok dan pastikan verifikasi gagal.
+2. **Grafis dan plugin.** Catat Edit dan Play quality sebelum dan sesudah. Jalankan plugin populer di proyek, sunting keyframe dengan Animation Editor, periksa viewport dan material, uji impor serta ekspor yang tersedia. Periksa ulang setelah membuka ulang Studio. Tidak boleh ada perubahan nilai grafis atau plugin yang dinonaktifkan oleh alat.
+3. **Map besar.** Tunggu pemuatan aset stabil. Rekam baseline 120 detik. Ulangi gerak kamera yang sama. Gunakan MicroProfiler untuk mengecek lonjakan frame time. Jika hanya ada satu editor yang terlihat, Boost harus melaporkan tidak ada perubahan.
+4. **Beberapa jendela.** Buka dua editor terpisah. Minimalkan satu editor yang dipilih. Jalankan boost --pid dengan PID editor itu. Setelah jeda 8 detik periksa status. Buka kembali dan pastikan pemulihan. Ulangi dengan Ctrl+C saat ada kebijakan aktif. Pastikan sesi kedua ditolak. Ubah kebijakan sendiri di tengah sesi jika alat pengelolaan tersedia. Perubahan eksternal tidak boleh ditimpa.
+5. **Play Test.** Jalankan start terlebih dahulu, lalu buat server dan dua klien. Semua PID baru harus tetap di luar daftar kandidat. Jalankan trace HTML, ulangi dua atau tiga siklus Play dan Stop, periksa input, replikasi, animasi dan stabilitas. Lakukan bench terpisah sesudah kondisi stabil. Mengganti jendela di tengah bench harus membatalkan perbandingan.
+6. **Script Analysis.** Buat workspace eksternal pada folder skrip. Di berkas uji lokal yang tidak disinkronkan ke game, tulis dua baris berikut. Pastikan Luau LSP menampilkan kesalahan tipe. Hapus contoh setelah uji.
+
+```luau
+--!strict
+local testValue: number = "wrong type"
+```
+
+7. **Biaya total.** Ikuti langkah trace dan compare di README. Ulangi minimal tiga pasangan dalam urutan bergantian. Catat median dan sebaran CPU Studio, CPU PC, RAM privat, RAM tersedia, pertumbuhan commit serta frame time. Jika perubahan lebih kecil dari variasi antarulangan, hasil belum meyakinkan.
+8. **Rilis.** Tinjau commit yang ditag, cek bahwa checkout tidak memuat native atau .exe, jalankan workflow pada repo pemilik, lalu verifikasi attestation .exe dan .tgz dari luar paket. Tolak file yang telah diubah dan identitas workflow yang keliru.
+
+Sebuah penghematan baru layak diumumkan setelah perbandingan berkali-kali pada pekerjaan yang sama menunjukkan manfaat, tanpa regresi kualitas, respons pengguna atau perilaku plugin.
