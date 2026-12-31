@@ -1,5 +1,5 @@
 # Installs the latest RobstuRust release for the current user and starts it.
-#   irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex
+#   powershell -c "irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex"
 # No administrator rights, no Node.js and no Rust are needed.
 & {
     $ErrorActionPreference = 'Stop'

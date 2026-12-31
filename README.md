@@ -26,10 +26,10 @@
 **A Roblox Studio companion written in Rust.** RobstuRust gives RAM that Studio is not using back to Windows, monitors Studio's RAM and CPU, and packs glTF exports into GLB. It lives in the notification area next to the clock, so there is no plugin to install and no console window to keep open.
 
 ```powershell
-irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex
+powershell -c "irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex"
 ```
 
-Paste that line into PowerShell to install and start the latest version. It works beside the official Roblox Studio, never asks you to sign in to Roblox, and does not open or change your place files.
+Paste that line into PowerShell or Command Prompt to install and start the latest version. It works beside the official Roblox Studio, never asks you to sign in to Roblox, and does not open or change your place files.
 
 > [!NOTE]
 > **Preview status.** Boost has been measured on one PC, so your numbers will differ. It lowers the physical RAM that Studio occupies. It does not lower Studio's CPU use or the memory Studio has reserved.
@@ -83,10 +83,12 @@ Run `trace` or `doctor` to see the numbers on your own PC.
 
 You need 64-bit Windows 10 or 11 and Roblox Studio.
 
-### One line in PowerShell
+### One line in a terminal
+
+This works in both PowerShell and Command Prompt.
 
 ```powershell
-irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex
+powershell -c "irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex"
 ```
 
 This downloads the latest release, checks its SHA-256 checksum and starts RobstuRust for your user account. It needs no administrator rights, Node.js or Rust. You can read [install.ps1](install.ps1) first. Run the same line again to update.
