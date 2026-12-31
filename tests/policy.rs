@@ -1,7 +1,7 @@
 use robsturust::{
     bench::{Applied, Delta, Phase, PhaseBuilder, Reading},
     metrics::Sample,
-    priority::{eligible, Change, Gate, Lease, Pressure, Request, Windows},
+    priority::{eligible, Change, Gate, Lease, Pressure, Release, Request, Windows, RELEASE_FLOOR},
 };
 use std::time::Duration;
 const MINI: Windows = Windows {
@@ -102,6 +102,18 @@ fn nondefault_settings_are_never_overwritten() {
     assert_eq!(Lease::Owned.decide(3, 5, 4, false), Retire);
     assert_eq!(Lease::Owned.decide(5, 5, 4, true), Retire);
     assert_eq!(Lease::Retired.decide(5, 5, 4, true), Leave);
+}
+#[test]
+fn ram_is_released_once_per_minimized_period_and_only_when_worthwhile() {
+    let mut r = Release::default();
+    assert!(!r.due(false, u64::MAX));
+    assert!(r.due(true, RELEASE_FLOOR));
+    assert!(!r.due(true, u64::MAX));
+    assert!(!r.due(false, u64::MAX));
+    assert!(r.due(true, u64::MAX));
+    let mut small = Release::default();
+    assert!(!small.due(true, RELEASE_FLOOR - 1));
+    assert!(!small.due(true, u64::MAX));
 }
 fn phase(active: bool, missing: bool, fg: bool) -> Phase {
     let mut builder = PhaseBuilder::default();

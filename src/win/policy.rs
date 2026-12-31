@@ -3,7 +3,8 @@
 use super::trust::Installation;
 use robsturust::{
     bench::Applied,
-    priority::{Change, Gate, Lease, Request, Windows},
+    metrics::mib,
+    priority::{Change, Gate, Lease, Release, Request, Windows},
     AppResult,
 };
 use std::{
@@ -11,7 +12,10 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE, WAIT_TIMEOUT},
-    System::Threading::*,
+    System::{
+        ProcessStatus::{K32EmptyWorkingSet, K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS},
+        Threading::*,
+    },
 };
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Setting {
@@ -158,14 +162,18 @@ pub struct Target {
     cpu: Lease,
     memory: Lease,
     timers: bool,
+    release: Option<Release>,
 }
 impl Target {
-    pub fn acquire(pid: u32, app: &Installation, timers: bool) -> AppResult<Self> {
-        // SAFETY: request set-information for the scheduling operation only.
+    pub fn acquire(pid: u32, app: &Installation, timers: bool, release: bool) -> AppResult<Self> {
+        // SAFETY: set-information covers scheduling and set-quota covers the RAM release only.
         // Validate the exact process path through the same handle before any change.
         let h = unsafe {
             OpenProcess(
-                PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
+                PROCESS_SET_INFORMATION
+                    | PROCESS_QUERY_LIMITED_INFORMATION
+                    | PROCESS_SYNCHRONIZE
+                    | if release { PROCESS_SET_QUOTA } else { 0 },
                 0,
                 pid,
             )
@@ -180,6 +188,7 @@ impl Target {
             cpu: Lease::Free,
             memory: Lease::Free,
             timers,
+            release: release.then(Release::default),
         };
         let mut buffer = vec![0u16; 32768];
         let mut len = buffer.len() as u32;
@@ -199,6 +208,48 @@ impl Target {
     pub fn running(&self) -> bool {
         // SAFETY: held process handle has synchronization rights.
         unsafe { WaitForSingleObject(self.handle, 0) == WAIT_TIMEOUT }
+    }
+    fn resident(&self) -> Option<u64> {
+        let mut m = PROCESS_MEMORY_COUNTERS {
+            cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
+            ..Default::default()
+        };
+        // SAFETY: held query handle and an initialized buffer of the stated size.
+        (unsafe { K32GetProcessMemoryInfo(self.handle, &mut m, m.cb) } != 0)
+            .then_some(m.WorkingSetSize as u64)
+    }
+    /// Moves resident pages to Windows memory management. Nothing is discarded:
+    /// changed pages are compressed or paged out, and return when they are used.
+    fn release_ram(&mut self, idle: bool) {
+        if self.release.is_none() || !self.running() {
+            return;
+        }
+        let before = if idle { self.resident() } else { None };
+        let due = self
+            .release
+            .as_mut()
+            .is_some_and(|r| r.due(idle, before.unwrap_or(0)));
+        if !due {
+            return;
+        }
+        // SAFETY: the authenticated handle carries set-quota and query rights.
+        if unsafe { K32EmptyWorkingSet(self.handle) } == 0 {
+            eprintln!(
+                "PID {} | RAM tidak bisa dilepas, dilewati ({}).",
+                self.pid,
+                io::Error::last_os_error()
+            );
+            self.release = None;
+            return;
+        }
+        if let (Some(before), Some(after)) = (before, self.resident()) {
+            println!(
+                "PID {} | RAM fisik dilepas, {:.0} MiB menjadi {:.0} MiB.",
+                self.pid,
+                mib(before),
+                mib(after)
+            );
+        }
     }
     fn update(&mut self, request: Request) -> AppResult<()> {
         if !self.running() {
@@ -238,7 +289,10 @@ impl Target {
         enabled: bool,
     ) -> AppResult<()> {
         let request = self.gate.evaluate(time, w, fg, self.pid, pressure);
-        self.update(if enabled { request } else { Request::default() })
+        let request = if enabled { request } else { Request::default() };
+        self.update(request)?;
+        self.release_ram(request.cpu);
+        Ok(())
     }
     pub fn restore(&mut self) -> AppResult<()> {
         self.update(Request::default())

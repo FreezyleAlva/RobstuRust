@@ -25,6 +25,7 @@ pub struct Options {
     pub out: Option<PathBuf>,
     pub reverse: bool,
     pub idle_timers: bool,
+    pub keep_ram: bool,
     pub delay: u32,
     pub dry_run: bool,
     pub new_window: bool,
@@ -74,6 +75,7 @@ impl Options {
             out: None,
             reverse: false,
             idle_timers: false,
+            keep_ram: false,
             delay: 0,
             dry_run: false,
             new_window: false,
@@ -142,6 +144,7 @@ impl Options {
                     o.out = Some(path);
                 }
                 "--idle-timers" if matches!(action, Boost | Bench | Start) => o.idle_timers = true,
+                "--keep-ram" if matches!(action, Boost | Start) => o.keep_ram = true,
                 "--reverse" if action == Bench => o.reverse = true,
                 "--dry-run" if action == Normal => o.dry_run = true,
                 _ => return Err(format!("Opsi {key} tidak sesuai. Lihat --help.")),

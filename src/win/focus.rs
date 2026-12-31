@@ -73,7 +73,7 @@ struct Session {
     begin: Instant,
 }
 impl Session {
-    fn open(app: &Installation, o: &Options) -> AppResult<Self> {
+    fn open(app: &Installation, o: &Options, release: bool) -> AppResult<Self> {
         let verified = app.verify()?;
         let snapshot = usage::studio_tree()?;
         let ids: Vec<_> = snapshot.iter().map(|p| p.0).collect();
@@ -87,7 +87,7 @@ impl Session {
         }
         let targets = chosen
             .iter()
-            .map(|&id| Target::acquire(id, app, o.idle_timers))
+            .map(|&id| Target::acquire(id, app, o.idle_timers, release))
             .collect::<AppResult<Vec<_>>>()?;
         drop(verified);
         println!("Kandidat editor {chosen:?}. Hanya jendela yang diminimalkan minimal 8 detik.");
@@ -138,7 +138,7 @@ impl Session {
 
 pub fn run(app: &Installation, o: &Options) -> AppResult<()> {
     let _guard = control::lock()?;
-    let mut session = Session::open(app, o)?;
+    let mut session = Session::open(app, o, !o.keep_ram)?;
     let duration = Duration::from_secs(o.seconds.into());
     let mut touched = false;
     println!(
@@ -242,7 +242,8 @@ fn phase(
 }
 pub fn bench(app: &Installation, o: &Options) -> AppResult<()> {
     let _guard = control::lock()?;
-    let mut session = Session::open(app, o)?;
+    // A release outlives its phase and would bias a paired comparison.
+    let mut session = Session::open(app, o, false)?;
     let readers = session
         .ids
         .iter()

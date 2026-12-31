@@ -86,6 +86,9 @@ pub fn own_console(o: &robsturust::cli::Options) -> AppResult<()> {
     if o.idle_timers {
         command.push_str(" --idle-timers")
     }
+    if o.keep_ram {
+        command.push_str(" --keep-ram")
+    }
     let mut args: Vec<u16> = command.encode_utf16().chain(Some(0)).collect();
     let startup = STARTUPINFOW {
         cb: size_of::<STARTUPINFOW>() as u32,

@@ -1,6 +1,6 @@
 [package]
 name = "robsturust"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Freezyle (AlvaStudio, Indonesia)"]
 repository = "https://github.com/FreezyleAlva/RobstuRust"
 edition = "2021"

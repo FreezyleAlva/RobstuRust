@@ -53,6 +53,26 @@ impl Gate {
     }
 }
 
+/// Smallest resident size worth releasing. Below it, a release only adds faults.
+pub const RELEASE_FLOOR: u64 = 512 << 20;
+
+/// Release physical RAM once per minimized period. Reopening re-arms it.
+#[derive(Default, Debug)]
+pub struct Release(bool);
+impl Release {
+    pub fn due(&mut self, idle: bool, resident: u64) -> bool {
+        if !idle {
+            self.0 = false;
+            return false;
+        }
+        if self.0 {
+            return false;
+        }
+        self.0 = true;
+        resident >= RELEASE_FLOOR
+    }
+}
+
 /// Alter a setting only when it starts at its default. A change by another
 /// program retires that setting for this process for the rest of this run.
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]

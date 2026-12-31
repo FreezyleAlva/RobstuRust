@@ -184,8 +184,11 @@ fn flags_are_bounded_and_specific() {
         parse(&["start", "--seconds", "14000"]).unwrap().seconds,
         14000
     );
+    assert!(parse(&["start", "--keep-ram"]).unwrap().keep_ram);
+    assert!(!parse(&["boost"]).unwrap().keep_ram);
     for bad in [
         &["bench", "--pid", "0"][..],
+        &["bench", "--keep-ram"],
         &["bench", "--seconds", "14"],
         &["watch", "--reverse"],
         &["boost", "--seconds", "0"],
