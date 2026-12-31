@@ -1,6 +1,6 @@
 {
   "name": "robsturust",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Independent external add-on for Roblox Studio on Windows x64. Measures CPU and RAM and manages minimized editors.",
   "author": "Freezyle (AlvaStudio, Indonesia)",
   "homepage": "https://github.com/FreezyleAlva/RobstuRust",
@@ -16,6 +16,7 @@
   "files": [
     "bin/",
     "native/robsturust.exe",
+    "native/robsturust-tray.exe",
     "native/sha256.txt",
     "src/help.txt",
     "THIRD_PARTY.md",

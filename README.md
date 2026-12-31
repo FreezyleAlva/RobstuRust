@@ -1,6 +1,6 @@
 <p align="center">
   <img src="assets/banner.svg" width="100%"
-    alt="RobstuRust 0.1.1, an external add-on for Roblox Studio on Windows x64, written in Rust by Freezyle of AlvaStudio, Indonesia">
+    alt="RobstuRust 0.1.2, an external add-on for Roblox Studio on Windows x64, written in Rust by Freezyle of AlvaStudio, Indonesia">
 </p>
 
 <p align="center">
@@ -15,43 +15,53 @@
   <a href="#developer"><b>Developer</b></a>
 </p>
 
-# RobstuRust 0.1.1
+# RobstuRust 0.1.2
 
-**A Roblox Studio companion written in Rust.** RobstuRust gives physical RAM back to Windows when you minimize an editor, monitors Studio's RAM and CPU, and packs glTF exports into GLB. It runs as a separate Windows process, so there is no plugin to install in Studio.
+**A Roblox Studio companion written in Rust.** RobstuRust gives RAM that Studio is not using back to Windows, monitors Studio's RAM and CPU, and packs glTF exports into GLB. It lives in the notification area next to the clock, so there is no plugin to install and no console window to keep open.
 
 > [!NOTE]
-> **Preview status.** Boost has been measured on one PC, so your numbers will differ. It lowers the physical RAM of a minimized editor. It does not lower Studio's CPU use or the memory Studio has reserved. While every window is visible, Boost changes nothing.
+> **Preview status.** Boost has been measured on one PC, so your numbers will differ. It lowers the physical RAM that Studio occupies. It does not lower Studio's CPU use or the memory Studio has reserved.
 
 ## Features
 
 | Feature | Command | What it does |
 | --- | --- | --- |
-| **Boost** | `start` | Releases the physical RAM of minimized editors and runs them in Windows efficiency mode until you reopen the window. |
+| **Boost** | `start` | Stays in the notification area and releases physical RAM from Studio, open or minimized. Minimized editors also run in Windows efficiency mode. |
 | **Monitor** | `trace` | Records RAM and CPU during a playtest into an HTML or JSON report. |
 | **A/B test** | `bench` | Compares Normal and Boost on the same windows. |
 | **Script Analysis** | `analysis` | Prepares a VS Code workspace with Luau LSP, outside Studio. |
 | **GLB export** | `glb` | Packs a glTF file and its textures into a single file. |
-| **PC check** | `doctor` | Checks the Studio installation, signature, RAM and CPU. |
+| **PC check** | `doctor` | Checks the Studio installation, signature, RAM and CPU, and warns when Windows itself is using too much RAM. |
 
 RobstuRust does not replace the Studio engine, modify its program files, lower graphics quality or disable plugins.
 
 ## How Boost works
 
 <p align="center">
-  <img src="assets/boost-flow.svg" width="100%" alt="Minimize an editor, wait 8 seconds, RobstuRust releases its physical RAM and turns on efficiency mode, then data loads back when the window is reopened">
+  <img src="assets/boost-flow.svg" width="100%" alt="Run start once, open Studio, RobstuRust releases unused RAM when you pause, and it keeps running next to the clock">
 </p>
+
+Click the icon next to the clock to open its menu. Windows may keep it behind the **^** arrow.
+
+| Menu item | What it does |
+| --- | --- |
+| **Active** | Turns Boost on or off. Turning it off restores every policy. |
+| **Release RAM now** | Releases RAM from every open Studio immediately. |
+| **Always on (start with Windows)** | Starts RobstuRust when you sign in. Off by default. |
+| **Quit** | Restores every policy and closes RobstuRust. |
 
 ## Measured results
 
-Tested on December 31, 2026 with Windows 11, 10 GB of RAM and Studio 0.751. Each run used a real Studio window that was opened, minimized for 20 seconds or more, then reopened.
+Tested on December 31, 2026 with Windows 11, 10 GB of RAM and Studio 0.751. Each run used a real Studio window.
 
-| Test map | Studio RAM before | While minimized | Free RAM on the PC |
-| --- | ---: | ---: | ---: |
-| 4,837 parts | 2,135 MiB | 443 MiB | 625 to 1,960 MiB |
-| 10,066 parts, 675 scripts | 2,454 MiB | 335 MiB | 270 to 1,568 MiB |
+| Test map | Studio window | Studio RAM before | After | Free RAM on the PC |
+| --- | --- | ---: | ---: | ---: |
+| 4,837 parts | Open the whole time | 2,401 MiB | 420 MiB | 1,187 to 2,475 MiB |
+| 4,837 parts | Minimized | 2,135 MiB | 443 MiB | 625 to 1,960 MiB |
+| 10,066 parts, 675 scripts | Minimized | 2,454 MiB | 335 MiB | 270 to 1,568 MiB |
 
 - On the larger map, object count, positions, sizes and script checksums were identical before and after.
-- RAM returns gradually as Studio touches its data again. On the larger map it settled near 1.1 GB while in use.
+- "After" was read 10 to 20 seconds after the release. RAM returns gradually as Studio uses its data again. Both maps settled near 1 GB while in use.
 - With about 1 GB of free RAM, reopening caused no visible stutter. With under 200 MB free, the first seconds had pauses of 1 to 2 seconds.
 - Windows compresses or pages out released memory, so free RAM rises by less than Studio's RAM drops. Page file use can increase.
 
@@ -63,14 +73,17 @@ You need Windows x64, Roblox Studio and Node.js x64 version 20 or newer.
 
 ### Run with npx
 
-Rust is not required. Open PowerShell and run the published release directly.
+Rust is not required. Open PowerShell and run the published release once.
 
 ```powershell
-npx.cmd --yes https://github.com/FreezyleAlva/RobstuRust/releases/download/v0.1.1/robsturust-0.1.1.tgz doctor
-npx.cmd --yes https://github.com/FreezyleAlva/RobstuRust/releases/download/v0.1.1/robsturust-0.1.1.tgz start
+npx.cmd --yes https://github.com/FreezyleAlva/RobstuRust/releases/download/v0.1.2/robsturust-0.1.2.tgz start
 ```
 
-`doctor` checks your PC and Studio without changing anything. `start` runs Boost. Minimize the editor you are not using, and press Ctrl+C in the Rust console to stop. You can also download the file from the [Releases page](https://github.com/FreezyleAlva/RobstuRust/releases) and [verify where it came from](#releases-and-build-provenance) first.
+The icon appears next to the clock and you can close PowerShell. Studio windows you open later join automatically. Choose **Always on** in the menu if you want it after every sign-in, or **Quit** to turn it off. The same command updates an older version that is still running.
+
+To check your PC and Studio without changing anything, replace `start` with `doctor`. You can also download the file from the [Releases page](https://github.com/FreezyleAlva/RobstuRust/releases) and [verify where it came from](#releases-and-build-provenance) first.
+
+`start` copies two small programs to `%LOCALAPPDATA%\RobstuRust\app`, because the npx cache can be cleared at any time. To remove RobstuRust, turn off **Always on**, choose **Quit**, then delete the `RobstuRust` folder in `%LOCALAPPDATA%`.
 
 ### From source
 
@@ -83,14 +96,12 @@ npx.cmd . doctor
 npx.cmd . start
 ```
 
-Minimize the editor you are not using. Press Ctrl+C in the Rust console to stop.
-
 | File | Contents |
 | --- | --- |
-| `robsturust-0.1.1.tgz` | npm package with the compiled Windows program. |
-| `RobstuRust-0.1.1.zip` | Rust source, Node.js code, tests and GitHub workflows. Contains no `.exe`. |
+| `robsturust-0.1.2.tgz` | npm package with the compiled Windows program. |
+| `RobstuRust-0.1.2.zip` | Rust source, Node.js code, tests and GitHub workflows. Contains no `.exe`. |
 
-The examples below use `npx.cmd .` from the source folder. With the published release, replace the dot with the npx link above, or with `.\robsturust-0.1.1.tgz` if you downloaded it.
+The examples below use `npx.cmd .` from the source folder. With the published release, replace the dot with the npx link above, or with `.\robsturust-0.1.2.tgz` if you downloaded it.
 
 > [!TIP]
 > Program messages and `--help` are currently in Indonesian.
@@ -99,8 +110,9 @@ The examples below use `npx.cmd .` from the source folder. With the published re
 
 | Command | Purpose |
 | --- | --- |
-| `start` | Runs Boost in its own console for 30 minutes. |
-| `boost` | Runs Boost in the current terminal. |
+| `start` | Turns Boost on in the notification area until you quit. |
+| `stop` | Quits the notification area icon. |
+| `boost` | Runs Boost in the current terminal for 30 minutes, or for `--seconds N`. |
 | `bench` | Tests Normal and Boost one after the other. |
 | `trace` | Records every Studio process, including those created during Play. |
 | `watch` | Measures one Studio process for 20 seconds. |
@@ -117,25 +129,28 @@ Run `npx.cmd . --help` to see every option.
 <details>
 <summary><b>Large maps and multiple windows</b></summary>
 
-1. Open your editors as usual. Minimize only the ones you are not using. Keep servers, test clients, captures, exports and important animations visible.
-2. Run `npx.cmd . start` before you begin a playtest. A separate Rust console runs Boost for 30 minutes, and the Node and npm processes that launched it can exit. Watch the Rust console for messages. To keep all output in the original terminal, use `npx.cmd . boost`.
-3. Start the playtest. Studio processes created after the initial snapshot never become targets. Keep any client you want to watch visible. Use `--pid` with an editor PID from `doctor` to limit Boost to one process.
-4. Reopen an editor to restore its policy on the next poll. Press Ctrl+C in the Rust console to end the session early. Do not force-close the process.
+1. Run `npx.cmd . start` once. The icon stays next to the clock while you work.
+2. Open your editors as usual. Each one joins within a few seconds.
+3. Minimize the editors you are not using. Keep servers, test clients, captures, exports and important animations visible.
+4. For a timed session with messages in the terminal, use `npx.cmd . boost`. Add `--pid` with an editor PID from `doctor` to limit it to one process. Only one session can run at a time, so quit the icon first.
 
 | Condition | Action |
 | --- | --- |
-| A window is visible, focus is unknown or there is no window | Applies no policy. Restores any change it still manages. |
+| A window is visible, focus is unknown or there is no window | Applies no QoS or memory priority. Restores any change it still manages. |
 | Every window of a candidate stays minimized for 8 seconds | Requests EcoQoS on Windows 11, or LowQoS on Windows 10 where available. Windows decides the scheduling. |
 | Available RAM drops below 15% | For the same candidates only, requests Below Normal memory priority. Returns to Normal once at least 22% is available or a window is visible. |
 | Windows denies access, the API is missing or a policy is already set | Shows a message. Changes made by other applications are respected. |
-| An editor using at least 512 MB is minimized for 8 seconds | Releases its physical RAM once. It can happen again after you reopen and minimize the window. Use `--keep-ram` to turn this off. |
+| An open editor uses at least 1 GB, its size has been stable for 10 seconds, and there has been no keyboard or mouse input for 3 seconds | Releases its physical RAM. |
+| An editor using at least 512 MB is minimized for 8 seconds | Releases its physical RAM. |
+| Studio grows by a third after a release | Releases again, at most once every 5 minutes. |
+| `boost --keep-ram` | Never releases RAM. |
 | Optional `--idle-timers` | Asks Windows to ignore high-resolution timer requests in the background. This can change callback timing. Off by default. |
 
-The 8 second, 15% and 22% thresholds are RobstuRust's initial choices. QoS favors energy efficiency and can slow background work. CPU percentage may stay the same or rise. Memory priority hints to Windows how to treat memory pages in the working set. The RAM release uses the documented Windows EmptyWorkingSet call. Studio keeps all of its data and its private commit stays the same, but released pages move to compressed memory or the page file and are loaded again when used. Switching windows can feel slow for a moment, mostly on a PC that is already out of RAM.
+These thresholds are RobstuRust's initial choices. QoS favors energy efficiency and can slow background work. CPU percentage may stay the same or rise. Memory priority hints to Windows how to treat memory pages in the working set. The RAM release uses the documented Windows EmptyWorkingSet call. Studio keeps all of its data and its private commit stays the same, but released pages move to compressed memory or the page file and are loaded again when used. Switching windows can feel slow for a moment, mostly on a PC that is already out of RAM.
 
-Boost checks the signed installation path, PIDs in the current Windows session, parent processes in the initial snapshot and window state. Processes whose parent is also Studio in that snapshot are excluded. This cannot identify editor, server or client roles with certainty. Do not minimize a process that must run in real time. Tabs in one process share a policy. Processes created after the snapshot can be recorded by trace without becoming Boost targets.
+Boost checks the signed installation path, PIDs in the current Windows session, parent processes and window state. A process started by another Studio process, such as a separate test server or client, never becomes a target, even after its parent closes. Opening a second place from inside Studio can look the same to Windows, so that window may not join. RobstuRust cannot identify editor, server or client roles with certainty. Do not minimize a process that must run in real time. Tabs in one process share a policy.
 
-RobstuRust does not change CPU priority classes, cap FPS, suspend processes, clear the memory of other programs or make permanent system changes. It checks about every 800 ms while waiting and every 200 ms while a policy is active. Windows can delay a check. Restoration is attempted on Ctrl+C, on normal exit and when the console closes. If the tool is force-stopped, save your work and reopen the affected Studio processes to start fresh sessions.
+RobstuRust does not change CPU priority classes, cap FPS, suspend processes, clear the memory of other programs or make permanent system changes. It checks once per second in the notification area and twice per second in the terminal. Windows can delay a check. Restoration is attempted on Quit, on Ctrl+C, on normal exit and at sign-out. If the tool is force-stopped, save your work and reopen the affected Studio processes to start fresh sessions.
 
 #### Testing Boost
 
@@ -149,6 +164,15 @@ npx.cmd . bench --seconds 45 --reverse --out results-ba.json
 ```
 
 Each phase has a 10 second preparation period. Results show Boost minus Normal. The test stops if a process, focus or window state changes, or if no policy is active. Increases in resource use are still shown. Check how many QoS and memory samples were actually active. If there were none, do not attribute metric changes to that policy. Check frame time with MicroProfiler. A lower CPU number can simply mean that work ran more slowly.
+
+</details>
+
+<details>
+<summary><b>The PC is slow, but Studio is small</b></summary>
+
+Sometimes Windows itself holds the RAM. A driver or system component can leak kernel memory, and no program can release it for you. RobstuRust checks this every 5 minutes and shows a notification when kernel memory passes 1.5 GB and one fifth of the RAM. `doctor` prints the number at any time.
+
+Save your work, then choose **Restart**. With Fast Startup enabled, **Shut down** can keep the same kernel memory.
 
 </details>
 
@@ -235,14 +259,14 @@ The `map` and `play` aliases perform a normal launch. The `focus` alias runs Boo
 
 This repository contains source only. Locally compiled binaries are ignored by Git. The npm package is marked `private: true` so it cannot be published to the registry by accident.
 
-The [release workflow](.github/workflows/release.yml) is triggered by a tag that matches the version, such as `v0.1.1`. It calls the Windows tests, rebuilds from a clean checkout, creates attestations for the .exe, the .tgz and SHA256SUMS, verifies them, then creates a GitHub Release. Restrict who can push tags and review workflow changes before each release.
+The [release workflow](.github/workflows/release.yml) is triggered by a tag that matches the version, such as `v0.1.2`. It calls the Windows tests, rebuilds from a clean checkout, creates attestations for the .exe, the .tgz and SHA256SUMS, verifies them, then creates a GitHub Release. Restrict who can push tags and review workflow changes before each release.
 
 After a release has been published by the workflow, verify and run it as shown below. This does not apply to local preview builds, which have no attestation.
 
 ```powershell
 $repo = 'FreezyleAlva/RobstuRust'
-$tag = 'v0.1.1'
-$pkg = 'robsturust-0.1.1.tgz'
+$tag = 'v0.1.2'
+$pkg = 'robsturust-0.1.2.tgz'
 gh release download $tag --repo $repo --pattern $pkg --pattern 'robsturust.exe'
 if ($LASTEXITCODE) { throw 'Download failed' }
 foreach ($file in @($pkg,'robsturust.exe')) {
@@ -256,7 +280,7 @@ npx.cmd --yes ".\$pkg" doctor
 
 ### Run a release with one command
 
-From a source checkout you have reviewed, use a recent GitHub CLI that is installed in Program Files and signed in. This needs a published release tagged v0.1.1.
+From a source checkout you have reviewed, use a recent GitHub CLI that is installed in Program Files and signed in. This needs a published release tagged v0.1.2.
 
 ```powershell
 npx.cmd . --release FreezyleAlva/RobstuRust start

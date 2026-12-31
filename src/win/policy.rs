@@ -4,7 +4,7 @@ use super::trust::Installation;
 use robsturust::{
     bench::Applied,
     metrics::mib,
-    priority::{Change, Gate, Lease, Release, Request, Windows},
+    priority::{Change, Gate, Lease, Release, Request, View, Windows},
     AppResult,
 };
 use std::{
@@ -155,6 +155,12 @@ fn change(
     }
     Ok(())
 }
+/// Resident bytes around one release.
+#[derive(Clone, Copy, Debug)]
+pub struct Freed {
+    pub before: u64,
+    pub after: u64,
+}
 pub struct Target {
     handle: HANDLE,
     pub pid: u32,
@@ -209,7 +215,7 @@ impl Target {
         // SAFETY: held process handle has synchronization rights.
         unsafe { WaitForSingleObject(self.handle, 0) == WAIT_TIMEOUT }
     }
-    fn resident(&self) -> Option<u64> {
+    pub fn resident(&self) -> Option<u64> {
         let mut m = PROCESS_MEMORY_COUNTERS {
             cb: size_of::<PROCESS_MEMORY_COUNTERS>() as u32,
             ..Default::default()
@@ -220,18 +226,8 @@ impl Target {
     }
     /// Moves resident pages to Windows memory management. Nothing is discarded:
     /// changed pages are compressed or paged out, and return when they are used.
-    fn release_ram(&mut self, idle: bool) {
-        if self.release.is_none() || !self.running() {
-            return;
-        }
-        let before = if idle { self.resident() } else { None };
-        let due = self
-            .release
-            .as_mut()
-            .is_some_and(|r| r.due(idle, before.unwrap_or(0)));
-        if !due {
-            return;
-        }
+    fn empty(&mut self) -> Option<Freed> {
+        let before = self.resident()?;
         // SAFETY: the authenticated handle carries set-quota and query rights.
         if unsafe { K32EmptyWorkingSet(self.handle) } == 0 {
             eprintln!(
@@ -240,16 +236,46 @@ impl Target {
                 io::Error::last_os_error()
             );
             self.release = None;
-            return;
+            return None;
         }
-        if let (Some(before), Some(after)) = (before, self.resident()) {
-            println!(
-                "PID {} | RAM fisik dilepas, {:.0} MiB menjadi {:.0} MiB.",
-                self.pid,
-                mib(before),
-                mib(after)
-            );
+        let after = self.resident()?;
+        println!(
+            "PID {} | RAM fisik dilepas, {:.0} MiB menjadi {:.0} MiB.",
+            self.pid,
+            mib(before),
+            mib(after)
+        );
+        Some(Freed { before, after })
+    }
+    /// Automatic release. Returns the sizes only when one happened.
+    pub fn release_when_due(
+        &mut self,
+        now: Duration,
+        minimized: bool,
+        quiet: bool,
+    ) -> Option<Freed> {
+        if self.release.is_none() || !self.running() {
+            return None;
         }
+        let resident = self.resident()?;
+        self.release
+            .as_mut()?
+            .due(View {
+                now,
+                minimized,
+                quiet,
+                resident,
+            })
+            .then(|| self.empty())
+            .flatten()
+    }
+    /// Release that the user asked for, whatever the current size.
+    pub fn release_now(&mut self, now: Duration) -> Option<Freed> {
+        if !self.running() {
+            return None;
+        }
+        self.release.as_mut()?.done(now);
+        self.empty()
     }
     fn update(&mut self, request: Request) -> AppResult<()> {
         if !self.running() {
@@ -287,12 +313,11 @@ impl Target {
         fg: u32,
         pressure: bool,
         enabled: bool,
-    ) -> AppResult<()> {
+    ) -> AppResult<bool> {
         let request = self.gate.evaluate(time, w, fg, self.pid, pressure);
         let request = if enabled { request } else { Request::default() };
         self.update(request)?;
-        self.release_ram(request.cpu);
-        Ok(())
+        Ok(request.cpu)
     }
     pub fn restore(&mut self) -> AppResult<()> {
         self.update(Request::default())

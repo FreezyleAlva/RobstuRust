@@ -1,7 +1,10 @@
 use robsturust::{
     bench::{Applied, Delta, Phase, PhaseBuilder, Reading},
     metrics::Sample,
-    priority::{eligible, Change, Gate, Lease, Pressure, Release, Request, Windows, RELEASE_FLOOR},
+    priority::{
+        eligible, kernel_is_heavy, Change, Cohort, Gate, Lease, Pressure, Release, Request, View,
+        Windows, COOLDOWN, OPEN_FLOOR, RELEASE_FLOOR,
+    },
 };
 use std::time::Duration;
 const MINI: Windows = Windows {
@@ -103,17 +106,91 @@ fn nondefault_settings_are_never_overwritten() {
     assert_eq!(Lease::Owned.decide(5, 5, 4, true), Retire);
     assert_eq!(Lease::Retired.decide(5, 5, 4, true), Leave);
 }
+fn view(now: u64, minimized: bool, quiet: bool, resident: u64) -> View {
+    View {
+        now: Duration::from_secs(now),
+        minimized,
+        quiet,
+        resident,
+    }
+}
 #[test]
-fn ram_is_released_once_per_minimized_period_and_only_when_worthwhile() {
+fn a_minimized_editor_is_released_on_arrival_and_not_again() {
     let mut r = Release::default();
-    assert!(!r.due(false, u64::MAX));
-    assert!(r.due(true, RELEASE_FLOOR));
-    assert!(!r.due(true, u64::MAX));
-    assert!(!r.due(false, u64::MAX));
-    assert!(r.due(true, u64::MAX));
+    assert!(r.due(view(0, true, false, RELEASE_FLOOR)));
+    for second in 1..100 {
+        assert!(!r.due(view(second, true, true, RELEASE_FLOOR)));
+    }
+    assert!(!r.due(view(100, false, false, OPEN_FLOOR)));
+    assert!(r.due(view(101, true, false, OPEN_FLOOR)));
     let mut small = Release::default();
-    assert!(!small.due(true, RELEASE_FLOOR - 1));
-    assert!(!small.due(true, u64::MAX));
+    assert!(!small.due(view(0, true, true, RELEASE_FLOOR - 1)));
+}
+#[test]
+fn an_open_editor_waits_for_loading_and_for_a_pause() {
+    const GB: u64 = 1 << 30;
+    let mut r = Release::default();
+    // Loading. The size keeps changing, so nothing happens even when idle.
+    for second in 0..40 {
+        assert!(!r.due(view(second, false, true, GB + second * (64 << 20))));
+    }
+    // Stable, but the user is working.
+    for second in 40..70 {
+        assert!(!r.due(view(second, false, false, 4 * GB)));
+    }
+    assert!(r.due(view(70, false, true, 4 * GB)));
+    // It reads back what it uses. That size becomes the new baseline.
+    for second in 71..2000 {
+        assert!(!r.due(view(second, false, true, 2 * GB)));
+    }
+    // Real growth later is released again.
+    assert!((2000..2020).any(|second| r.due(view(second, false, true, 3 * GB))));
+    let mut small = Release::default();
+    assert!((0..100).all(|s| !small.due(view(s, false, true, OPEN_FLOOR - 1))));
+}
+#[test]
+fn growth_is_not_released_before_the_cooldown() {
+    let mut r = Release::default();
+    assert!(r.due(view(0, true, true, 4 << 30)));
+    for second in 1..COOLDOWN.as_secs() {
+        assert!(!r.due(view(
+            second,
+            true,
+            true,
+            if second < 130 { 1 << 30 } else { 4 << 30 }
+        )));
+    }
+    assert!(r.due(view(COOLDOWN.as_secs(), true, true, 4 << 30)));
+}
+#[test]
+fn newcomers_join_once_and_playtest_children_never_do() {
+    let mut c = Cohort::default();
+    let open = |_| OPEN;
+    assert_eq!(c.newcomers(&[(2, 1)], &[], None, open), [2]);
+    assert!(c.newcomers(&[(2, 1)], &[2], None, open).is_empty());
+    // 5 was started by editor 2. It stays out after 2 has closed.
+    assert_eq!(
+        c.newcomers(&[(2, 1), (5, 2), (9, 1)], &[2], None, open),
+        [9]
+    );
+    assert!(c.newcomers(&[(5, 2), (9, 1)], &[9], None, open).is_empty());
+    c.refuse(9);
+    assert!(c.newcomers(&[(9, 1)], &[], None, open).is_empty());
+    // Windows can reuse a PID once the first process is gone.
+    assert!(c.newcomers(&[], &[], None, open).is_empty());
+    assert_eq!(c.newcomers(&[(9, 1)], &[], None, open), [9]);
+    assert!(c
+        .newcomers(&[(7, 1)], &[], None, |_| Windows::default())
+        .is_empty());
+    assert_eq!(c.newcomers(&[(7, 1), (8, 1)], &[], Some(8), open), [8]);
+}
+#[test]
+fn kernel_warning_needs_both_size_and_share() {
+    const MB: u64 = 1 << 20;
+    assert!(kernel_is_heavy(5088 * MB, 10169 * MB));
+    assert!(!kernel_is_heavy(500 * MB, 2048 * MB));
+    assert!(!kernel_is_heavy(2048 * MB, 65536 * MB));
+    assert!(!kernel_is_heavy(2048 * MB, 0));
 }
 fn phase(active: bool, missing: bool, fg: bool) -> Phase {
     let mut builder = PhaseBuilder::default();

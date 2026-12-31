@@ -27,16 +27,20 @@ use windows_sys::Win32::{
             TH32CS_SNAPPROCESS,
         },
         ProcessStatus::{
-            K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX, PROCESS_MEMORY_COUNTERS_EX2,
+            K32GetPerformanceInfo, K32GetProcessMemoryInfo, PERFORMANCE_INFORMATION,
+            PROCESS_MEMORY_COUNTERS_EX, PROCESS_MEMORY_COUNTERS_EX2,
         },
-        SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
+        SystemInformation::{GetTickCount, GlobalMemoryStatusEx, MEMORYSTATUSEX},
         Threading::{
             GetActiveProcessorCount, GetProcessTimes, OpenProcess, QueryFullProcessImageNameW,
             WaitForSingleObject, ALL_PROCESSOR_GROUPS, PROCESS_QUERY_LIMITED_INFORMATION,
             PROCESS_SYNCHRONIZE,
         },
     },
-    UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
+    UI::{
+        Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+        WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
+    },
 };
 
 struct Owned(HANDLE);
@@ -106,6 +110,30 @@ pub fn memory() -> AppResult<MEMORYSTATUSEX> {
         return Err(last());
     }
     Ok(m)
+}
+/// Kernel memory that must stay in physical RAM.
+pub fn nonpaged() -> Option<u64> {
+    let mut p = PERFORMANCE_INFORMATION {
+        cb: size_of::<PERFORMANCE_INFORMATION>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: buffer and length are the same type.
+    (unsafe { K32GetPerformanceInfo(&mut p, p.cb) } != 0)
+        .then(|| p.KernelNonpaged as u64 * p.PageSize as u64)
+}
+/// Time since the last keyboard or mouse input in this Windows session.
+pub fn input_idle() -> Duration {
+    let mut last = LASTINPUTINFO {
+        cbSize: size_of::<LASTINPUTINFO>() as u32,
+        dwTime: 0,
+    };
+    // SAFETY: initialized structure. Both tick counts wrap in the same way.
+    unsafe {
+        if GetLastInputInfo(&mut last) == 0 {
+            return Duration::ZERO;
+        }
+        Duration::from_millis(GetTickCount().wrapping_sub(last.dwTime).into())
+    }
 }
 pub fn cpus() -> u32 {
     // SAFETY: valid constant, no pointers.

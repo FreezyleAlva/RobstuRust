@@ -2,14 +2,19 @@ mod control;
 mod focus;
 mod legacy;
 mod policy;
+mod startup;
 mod trace;
+mod tray;
 mod trust;
 mod usage;
+mod watch;
 
 use robsturust::{
     cli::{Action, Options},
     metrics::{mib, Summary},
-    plan, AppResult,
+    plan,
+    priority::kernel_is_heavy,
+    AppResult,
 };
 use std::{
     fs::File,
@@ -122,6 +127,15 @@ fn doctor(o: &Options) -> AppResult<()> {
         mib(ram.ullAvailPhys),
         mib(ram.ullTotalPhys)
     );
+    if let Some(kernel) = usage::nonpaged() {
+        println!("Memori kernel Windows  {:.0} MiB", mib(kernel));
+        if kernel_is_heavy(kernel, ram.ullTotalPhys) {
+            println!("  Terlalu besar. Ini bukan Studio dan tidak bisa dilepas program lain.");
+            println!(
+                "  Simpan pekerjaan, lalu pilih Restart. Shut down belum tentu mengosongkannya."
+            );
+        }
+    }
     println!("Proses Studio aktif  {}", ids.len());
     for id in ids {
         match Process::studio(id).and_then(|p| p.read()) {
@@ -148,7 +162,10 @@ pub fn run(o: &Options, place: Option<&Path>) -> AppResult<()> {
         return Err("Nama laporan sudah ada. Pilih nama baru.".into());
     }
     match o.action {
-        Action::Start => return control::own_console(o),
+        Action::Start => return tray::start(),
+        Action::Stop => return tray::stop(),
+        Action::Tray => return tray::run(o.clone()),
+        Action::Boost => return focus::run(o),
         Action::RemoveToolbar => return legacy::remove(),
         Action::Watch => return watch(o),
         Action::Trace => return trace::run(o),
@@ -158,7 +175,6 @@ pub fn run(o: &Options, place: Option<&Path>) -> AppResult<()> {
     let app = Installation::detect(o.studio.as_deref())?;
     match o.action {
         Action::Bench => focus::bench(&app, o),
-        Action::Boost => focus::run(&app, o),
         Action::Normal => start(&app, place, o.new_window),
         _ => Err("Perintah tidak dikenali.".into()),
     }

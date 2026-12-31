@@ -1,5 +1,5 @@
 //! State for a single, already authenticated process handle. No Win32 calls.
-use std::time::Duration;
+use std::{collections::BTreeSet, time::Duration};
 pub const GRACE: Duration = Duration::from_secs(8);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -55,22 +55,80 @@ impl Gate {
 
 /// Smallest resident size worth releasing. Below it, a release only adds faults.
 pub const RELEASE_FLOOR: u64 = 512 << 20;
+/// An open editor needs more to justify the pages it will read back.
+pub const OPEN_FLOOR: u64 = 1 << 30;
+/// Window used to decide that Studio has finished loading.
+pub const STEADY: Duration = Duration::from_secs(10);
+/// Studio reads back what it really uses within this time.
+pub const SETTLE: Duration = Duration::from_secs(120);
+/// Shortest time between two automatic releases of one process.
+pub const COOLDOWN: Duration = Duration::from_secs(300);
 
-/// Release physical RAM once per minimized period. Reopening re-arms it.
+/// One observation of an authenticated process.
+#[derive(Clone, Copy, Debug)]
+pub struct View {
+    pub now: Duration,
+    /// Every window has been minimized for the grace period.
+    pub minimized: bool,
+    /// No keyboard or mouse input for a moment.
+    pub quiet: bool,
+    pub resident: u64,
+}
+
+/// Decides when physical RAM goes back to Windows. A minimized editor is
+/// released on arrival. An open editor is released once it stops growing and
+/// the user pauses. Both repeat only after real growth and a cooldown.
 #[derive(Default, Debug)]
-pub struct Release(bool);
+pub struct Release {
+    parked: bool,
+    steady: bool,
+    base: Option<(Duration, u64)>,
+    last: Option<Duration>,
+    settled: Option<u64>,
+}
 impl Release {
-    pub fn due(&mut self, idle: bool, resident: u64) -> bool {
-        if !idle {
-            self.0 = false;
-            return false;
+    pub fn due(&mut self, v: View) -> bool {
+        let arrived = v.minimized && !self.parked;
+        if !v.minimized && self.parked && self.last.is_some() {
+            // Learn the size in use again. The minimized size is not a baseline.
+            self.last = Some(v.now);
+            self.settled = None;
         }
-        if self.0 {
-            return false;
+        self.parked = v.minimized;
+        let age = self.last.map(|t| v.now.saturating_sub(t));
+        if self.settled.is_none() && age.is_some_and(|a| a >= SETTLE) {
+            self.settled = Some(v.resident);
         }
-        self.0 = true;
-        resident >= RELEASE_FLOOR
+        let (from, before) = *self.base.get_or_insert((v.now, v.resident));
+        if v.now.saturating_sub(from) >= STEADY {
+            self.steady = before.abs_diff(v.resident).saturating_mul(20) <= before;
+            self.base = Some((v.now, v.resident));
+        }
+        let regrown = age.is_some_and(|a| a >= COOLDOWN)
+            && self.settled.is_some_and(|s| v.resident >= s + s / 3);
+        let due = if v.minimized {
+            v.resident >= RELEASE_FLOOR && (arrived || regrown)
+        } else {
+            v.resident >= OPEN_FLOOR && self.steady && v.quiet && (age.is_none() || regrown)
+        };
+        if due {
+            self.done(v.now);
+        }
+        due
     }
+    /// Also called after a release the user asked for.
+    pub fn done(&mut self, now: Duration) {
+        self.last = Some(now);
+        self.settled = None;
+        self.base = None;
+        self.steady = false;
+    }
+}
+
+/// Kernel memory that cannot be paged is normally a small share of RAM. A
+/// large share points at a driver, and no process release can recover it.
+pub fn kernel_is_heavy(nonpaged: u64, total: u64) -> bool {
+    nonpaged >= 1536 << 20 && total != 0 && u128::from(nonpaged) * 5 >= u128::from(total)
 }
 
 /// Alter a setting only when it starts at its default. A change by another
@@ -123,4 +181,41 @@ pub fn eligible(
             (w.visible || w.minimized).then_some(pid)
         })
         .collect()
+}
+
+/// Membership for a session that keeps running. A process first seen under
+/// another Studio stays excluded, even after that parent closes.
+#[derive(Default, Debug)]
+pub struct Cohort {
+    children: BTreeSet<u32>,
+    refused: BTreeSet<u32>,
+}
+impl Cohort {
+    pub fn newcomers(
+        &mut self,
+        snapshot: &[(u32, u32)],
+        managed: &[u32],
+        selected: Option<u32>,
+        windows: impl Fn(u32) -> Windows,
+    ) -> Vec<u32> {
+        let live: BTreeSet<u32> = snapshot.iter().map(|p| p.0).collect();
+        self.children.retain(|p| live.contains(p));
+        self.refused.retain(|p| live.contains(p));
+        self.children.extend(
+            snapshot
+                .iter()
+                .filter(|(_, parent)| live.contains(parent))
+                .map(|p| p.0),
+        );
+        eligible(snapshot, selected, windows)
+            .into_iter()
+            .filter(|p| {
+                !managed.contains(p) && !self.children.contains(p) && !self.refused.contains(p)
+            })
+            .collect()
+    }
+    /// Ask Windows only once per process.
+    pub fn refuse(&mut self, pid: u32) {
+        self.refused.insert(pid);
+    }
 }

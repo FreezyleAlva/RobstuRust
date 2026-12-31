@@ -8,6 +8,8 @@ pub enum Action {
     Watch,
     Boost,
     Start,
+    Stop,
+    Tray,
     RemoveToolbar,
     Trace,
     Bench,
@@ -15,7 +17,7 @@ pub enum Action {
     Version,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Options {
     pub action: Action,
     pub studio: Option<PathBuf>,
@@ -44,6 +46,9 @@ impl Options {
             Some("watch") => Watch,
             Some("boost" | "focus") => Boost,
             Some("start") => Start,
+            Some("stop") => Stop,
+            // Internal. `start` runs the installed copy with it.
+            Some("tray") => Tray,
             Some("remove-toolbar") => RemoveToolbar,
             Some("trace") => Trace,
             Some("bench") => Bench,
@@ -68,7 +73,7 @@ impl Options {
             pid: None,
             seconds: match action {
                 Trace => 120,
-                Boost | Start => 1800,
+                Boost => 1800,
                 Bench => 45,
                 _ => 20,
             },
@@ -101,7 +106,7 @@ impl Options {
                 }
                 "--place" if action == Normal => o.place = Some(value()?.into()),
                 "--new" if action == Normal => o.new_window = true,
-                "--pid" if matches!(action, Watch | Boost | Start | Bench) => {
+                "--pid" if matches!(action, Watch | Boost | Bench) => {
                     o.pid = Some(
                         value()?
                             .to_string_lossy()
@@ -111,9 +116,9 @@ impl Options {
                             .ok_or("PID harus bilangan positif.")?,
                     )
                 }
-                "--seconds" if matches!(action, Watch | Boost | Start | Bench | Trace) => {
+                "--seconds" if matches!(action, Watch | Boost | Bench | Trace) => {
                     let (min, max) = match action {
-                        Boost | Start => (10, 14400),
+                        Boost => (10, 14400),
                         Trace => (5, 3600),
                         Bench => (15, 600),
                         _ => (5, 600),
@@ -143,10 +148,15 @@ impl Options {
                     }
                     o.out = Some(path);
                 }
-                "--idle-timers" if matches!(action, Boost | Bench | Start) => o.idle_timers = true,
-                "--keep-ram" if matches!(action, Boost | Start) => o.keep_ram = true,
+                "--idle-timers" if matches!(action, Boost | Bench) => o.idle_timers = true,
+                "--keep-ram" if action == Boost => o.keep_ram = true,
                 "--reverse" if action == Bench => o.reverse = true,
                 "--dry-run" if action == Normal => o.dry_run = true,
+                _ if action == Start => {
+                    return Err(format!(
+                        "start tidak memerlukan {key}. Boost tetap aktif sampai Anda klik Quit di ikonnya."
+                    ))
+                }
                 _ => return Err(format!("Opsi {key} tidak sesuai. Lihat --help.")),
             }
         }

@@ -58,7 +58,7 @@ pub fn lock() -> AppResult<Guard> {
         if GetLastError() == ERROR_ALREADY_EXISTS {
             CloseHandle(handle);
             return Err(
-                "Sesi Boost atau uji A/B sudah berjalan. Hentikan dengan Ctrl+C di jendela asal."
+                "Sesi Boost atau uji A/B sudah berjalan. Tekan Ctrl+C di jendela asal, atau jalankan stop jika ikonnya ada di pojok taskbar."
                     .into(),
             );
         }
@@ -68,54 +68,4 @@ pub fn lock() -> AppResult<Guard> {
         }
         Ok(Guard(handle))
     }
-}
-
-/// Spawn only this same binary, with numeric arguments and fixed switches.
-/// A real console keeps errors visible and lets Node and npm return immediately.
-pub fn own_console(o: &robsturust::cli::Options) -> AppResult<()> {
-    use std::{mem::size_of, os::windows::ffi::OsStrExt};
-    use windows_sys::Win32::System::Threading::{
-        CreateProcessW, CREATE_NEW_CONSOLE, PROCESS_INFORMATION, STARTUPINFOW,
-    };
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let path: Vec<u16> = exe.as_os_str().encode_wide().chain(Some(0)).collect();
-    let mut command = format!("robsturust.exe boost --seconds {}", o.seconds);
-    if let Some(pid) = o.pid {
-        command.push_str(&format!(" --pid {pid}"))
-    }
-    if o.idle_timers {
-        command.push_str(" --idle-timers")
-    }
-    if o.keep_ram {
-        command.push_str(" --keep-ram")
-    }
-    let mut args: Vec<u16> = command.encode_utf16().chain(Some(0)).collect();
-    let startup = STARTUPINFOW {
-        cb: size_of::<STARTUPINFOW>() as u32,
-        ..Default::default()
-    };
-    let mut info = PROCESS_INFORMATION::default();
-    // SAFETY: file name is absolute and NUL-terminated, args mutable,
-    // no shell/inherited handles. Windows creates fresh console handles.
-    unsafe {
-        if CreateProcessW(
-            path.as_ptr(),
-            args.as_mut_ptr(),
-            null(),
-            null(),
-            0,
-            CREATE_NEW_CONSOLE,
-            null(),
-            null(),
-            &startup,
-            &mut info,
-        ) == 0
-        {
-            return Err(io::Error::last_os_error().to_string());
-        }
-        CloseHandle(info.hThread);
-        CloseHandle(info.hProcess);
-    }
-    println!("Konsol Rust dibuka (PID {}). Periksa status di sana. Ctrl+C di konsol Rust untuk berhenti.",info.dwProcessId);
-    Ok(())
 }

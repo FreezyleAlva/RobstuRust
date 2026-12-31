@@ -27,14 +27,16 @@ test('integrity and machine type of release',()=>{
   assert.match(r.stdout,/Windows x64.+[a-f0-9]{64}/);
 });
 test('altered copy fails without running',()=>{
-  const dir=mkdtempSync(join(tmpdir(),'robsturust space '));
-  try{
-    for (const part of ['native','bin']) cpSync(join(root,part),join(dir,part),{recursive:true});
-    appendFileSync(join(dir,'native','robsturust.exe'),'!');
-    const result=invoke(['--verify'],dir);
-    assert.equal(result.status,1);
-    assert.match(result.stderr,/Hash binary/);
-  }finally{rmSync(dir,{recursive:true,force:true});}
+  for (const name of ['robsturust.exe','robsturust-tray.exe']) {
+    const dir=mkdtempSync(join(tmpdir(),'robsturust space '));
+    try{
+      for (const part of ['native','bin']) cpSync(join(root,part),join(dir,part),{recursive:true});
+      appendFileSync(join(dir,'native',name),'!');
+      const result=invoke(['--verify'],dir);
+      assert.equal(result.status,1);
+      assert.match(result.stderr,/Hash binary/);
+    }finally{rmSync(dir,{recursive:true,force:true});}
+  }
 });
 test('launcher respects platform and rejects obsolete switches',()=>{
   const r=invoke(['normal','--dry-run']);

@@ -1,6 +1,6 @@
 //! A bounded controller. Only a fixed cohort of root Studio handles can
 //! receive a policy. New processes never inherit a decision based on PID.
-use super::{control, policy::Target, trust::Installation, usage};
+use super::{control, policy::Target, trust::Installation, usage, watch::Watch};
 use robsturust::{
     bench::{Applied, Delta, Phase, PhaseBuilder, Report},
     cli::Options,
@@ -20,8 +20,8 @@ use windows_sys::Win32::{
 };
 
 #[derive(Debug, PartialEq, Eq)]
-struct Screen {
-    active: u32,
+pub struct Screen {
+    pub active: u32,
     windows: BTreeMap<u32, Windows>,
 }
 unsafe extern "system" fn window(hwnd: HWND, data: LPARAM) -> i32 {
@@ -41,7 +41,7 @@ unsafe extern "system" fn window(hwnd: HWND, data: LPARAM) -> i32 {
     }
     1
 }
-fn foreground() -> u32 {
+pub fn foreground() -> u32 {
     let mut id = 0;
     // SAFETY: NULL foreground results in id=0 (never activate).
     unsafe {
@@ -50,7 +50,7 @@ fn foreground() -> u32 {
     id
 }
 impl Screen {
-    fn read(ids: &[u32]) -> AppResult<Self> {
+    pub fn read(ids: &[u32]) -> AppResult<Self> {
         let mut windows: BTreeMap<_, _> = ids.iter().map(|&id| (id, Windows::default())).collect();
         // SAFETY: callback observes the map only during this call.
         if unsafe { EnumWindows(Some(window), (&raw mut windows) as LPARAM) } == 0 {
@@ -61,7 +61,7 @@ impl Screen {
             windows,
         })
     }
-    fn get(&self, id: u32) -> Windows {
+    pub fn get(&self, id: u32) -> Windows {
         self.windows.get(&id).copied().unwrap_or_default()
     }
 }
@@ -73,7 +73,7 @@ struct Session {
     begin: Instant,
 }
 impl Session {
-    fn open(app: &Installation, o: &Options, release: bool) -> AppResult<Self> {
+    fn open(app: &Installation, o: &Options) -> AppResult<Self> {
         let verified = app.verify()?;
         let snapshot = usage::studio_tree()?;
         let ids: Vec<_> = snapshot.iter().map(|p| p.0).collect();
@@ -87,10 +87,11 @@ impl Session {
         }
         let targets = chosen
             .iter()
-            .map(|&id| Target::acquire(id, app, o.idle_timers, release))
+            // A RAM release outlives its phase and would bias a paired comparison.
+            .map(|&id| Target::acquire(id, app, o.idle_timers, false))
             .collect::<AppResult<Vec<_>>>()?;
         drop(verified);
-        println!("Kandidat editor {chosen:?}. Hanya jendela yang diminimalkan minimal 8 detik.");
+        println!("Editor yang diuji {chosen:?}. Minimalkan satu, biarkan satu lagi terlihat.");
         println!("Biarkan server, klien tes, ekspor dan animasi aktif tetap terlihat. Ctrl+C untuk berhenti.");
         if o.idle_timers {
             println!("Timer hemat aktif untuk editor latar. Waktu callback dapat berubah.")
@@ -136,35 +137,38 @@ impl Session {
     }
 }
 
-pub fn run(app: &Installation, o: &Options) -> AppResult<()> {
+pub fn run(o: &Options) -> AppResult<()> {
     let _guard = control::lock()?;
-    let mut session = Session::open(app, o, !o.keep_ram)?;
+    let begin = Instant::now();
     let duration = Duration::from_secs(o.seconds.into());
-    let mut touched = false;
+    let mut watch = Watch::new(o);
     println!(
-        "Boost berjalan {} detik. Proses yang baru dibuka dilewati.",
+        "Boost berjalan {} detik. Studio yang baru dibuka ikut otomatis. Ctrl+C untuk berhenti.",
         o.seconds
     );
-    while !control::stopped() && session.begin.elapsed() < duration {
-        session.targets.retain(|t| t.running());
-        if session.targets.is_empty() {
-            break;
+    if !o.keep_ram {
+        println!("RAM dilepas saat Studio diminimalkan 8 detik, atau saat terbuka dan Anda berhenti mengetik sebentar.");
+    }
+    let mut alone = false;
+    while !control::stopped() && begin.elapsed() < duration {
+        watch.tick()?;
+        match (watch.len(), o.pid) {
+            (0, Some(pid)) => {
+                return Err(format!(
+                    "PID {pid} bukan editor Studio utama yang terbuka. Periksa lewat doctor."
+                ))
+            }
+            (0, None) if !alone => {
+                alone = true;
+                println!("Menunggu Studio dibuka.");
+            }
+            (0, None) => {}
+            _ => alone = false,
         }
-        let screen = Screen::read(&session.ids)?;
-        let current = session.tick(&screen, true)?;
-        touched |= current.any();
-        // Poll only the fixed window set, never the entire process list again.
-        let delay = if current.any() { 200 } else { 800 };
-        thread::sleep(
-            Duration::from_millis(delay).min(duration.saturating_sub(session.begin.elapsed())),
-        );
+        thread::sleep(Duration::from_millis(500).min(duration.saturating_sub(begin.elapsed())));
     }
-    session.restore()?;
-    if touched {
-        println!("Boost selesai. Kebijakan yang masih dikelola telah dipulihkan.")
-    } else {
-        println!("Boost selesai tanpa perubahan. Tidak ada kebijakan latar yang diterapkan.")
-    }
+    watch.finish()?;
+    println!("Boost selesai. Kebijakan yang masih dikelola telah dipulihkan.");
     Ok(())
 }
 
@@ -242,8 +246,7 @@ fn phase(
 }
 pub fn bench(app: &Installation, o: &Options) -> AppResult<()> {
     let _guard = control::lock()?;
-    // A release outlives its phase and would bias a paired comparison.
-    let mut session = Session::open(app, o, false)?;
+    let mut session = Session::open(app, o)?;
     let readers = session
         .ids
         .iter()

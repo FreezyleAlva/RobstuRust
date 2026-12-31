@@ -15,10 +15,13 @@ if (metadata.packages[0].version !== pkg.version || metadata.packages[0].name !=
   throw new Error('Nama atau versi Cargo dan npm berbeda.');
 }
 execFileSync('cargo',['build','--release','--locked','--target',target],{cwd:base,stdio:'inherit'});
-const file = pkg.name + '.exe';
-const data = readFileSync(join(metadata.target_directory,target,'release',file));
+const files = [pkg.name + '.exe', pkg.name + '-tray.exe'];
 const out = join(base,'native');
 mkdirSync(out,{recursive:true});
-writeFileSync(join(out,file),data);
-writeFileSync(join(out,'sha256.txt'),createHash('sha256').update(data).digest('hex')+'\n');
+const sums = files.map((file) => {
+  const data = readFileSync(join(metadata.target_directory,target,'release',file));
+  writeFileSync(join(out,file),data);
+  return createHash('sha256').update(data).digest('hex') + '  ' + file;
+});
+writeFileSync(join(out,'sha256.txt'),sums.join('\n')+'\n');
 execFileSync(process.execPath,[join(base,'bin/cli.mjs'),'--verify'],{stdio:'inherit'});

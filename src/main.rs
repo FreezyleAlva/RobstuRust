@@ -21,13 +21,13 @@ fn run() -> AppResult<()> {
     }
     if args.is_empty() && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
         println!("RobstuRust   /   Add-on eksternal untuk Roblox Studio   /   Windows x64\n");
-        println!("  1   Boost        Kelola editor yang diminimalkan selama 30 menit");
+        println!("  1   Boost        Nyalakan di pojok kanan taskbar");
         println!("  2   Normal       Buka Studio atau gunakan sesi yang sudah ada");
         println!("  3   Uji A/B      Ukur dua fase dengan plugin dan grafis sama");
         println!("  4   Rekam        Buat grafik RAM dan CPU, termasuk proses Play Test");
         println!("  5   Diagnosis    Lihat versi, proses dan RAM");
         println!("  6   Panduan      Semua perintah dan ekspor 3D");
-        println!("\nMinimalkan editor yang tidak digunakan. Biarkan server dan klien tes terlihat.\nPilih nomor. Enter untuk Normal, q untuk keluar.");
+        println!("\nBiarkan server dan klien tes terlihat.\nPilih nomor. Enter untuk Normal, q untuk keluar.");
         let mut s = String::new();
         if std::io::stdin()
             .read_line(&mut s)
@@ -37,7 +37,7 @@ fn run() -> AppResult<()> {
             return Ok(());
         }
         let action = match s.trim() {
-            "1" => "boost",
+            "1" => "start",
             "2" | "" => "normal",
             "3" => "bench",
             "4" => "trace",

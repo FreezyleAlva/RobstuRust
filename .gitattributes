@@ -2,3 +2,5 @@
 *.exe binary
 *.tgz binary
 *.png binary
+notices/** linguist-documentation
+examples/*.html linguist-generated

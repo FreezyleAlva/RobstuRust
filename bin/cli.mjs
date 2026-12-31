@@ -10,14 +10,10 @@ const asset = (path) => new URL('../' + path, import.meta.url);
 const text = (path) => readFileSync(asset(path), 'utf8');
 const bundled = fileURLToPath(asset('native/robsturust.exe'));
 
-function verify(executable, attested) {
-  if (!existsSync(executable) || (!attested && !existsSync(asset('native/sha256.txt')))) {
-    throw new Error('Repo hanya berisi source. Bangun dahulu dengan npm run build di Windows atau gunakan paket Release yang telah diverifikasi.');
-  }
-  const expected = attested ? null : text('native/sha256.txt').trim();
-  const payload = readFileSync(executable);
+function inspect(file, expected) {
+  const payload = readFileSync(file);
   const actual = createHash('sha256').update(payload).digest('hex');
-  if (!attested && expected !== actual) {
+  if (expected !== null && expected !== actual) {
     throw new Error('Hash binary tidak cocok. Ambil ulang paket dari rilis tepercaya.');
   }
   const pe = payload.readUInt32LE(0x3c);
@@ -26,6 +22,17 @@ function verify(executable, attested) {
     throw new Error('Target binary bukan Windows x64.');
   }
   return actual;
+}
+
+function verify(executable, attested) {
+  if (attested) return inspect(executable, null);
+  const files = ['robsturust.exe', 'robsturust-tray.exe'];
+  if (![...files, 'sha256.txt'].every((file) => existsSync(asset('native/' + file)))) {
+    throw new Error('Repo hanya berisi source. Bangun dahulu dengan npm run build di Windows atau gunakan paket Release yang telah diverifikasi.');
+  }
+  const sums = new Map(text('native/sha256.txt').trim().split(/\r?\n/).map((line) => line.split('  ').reverse()));
+  // Both files are checked, because start copies them side by side.
+  return files.map((file) => inspect(asset('native/' + file), sums.get(file) ?? ''))[0];
 }
 
 function main(args) {
