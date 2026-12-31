@@ -3,7 +3,7 @@ use robsturust::{
     metrics::Sample,
     priority::{
         eligible, kernel_is_heavy, Change, Cohort, Gate, Lease, Pressure, Release, Request, View,
-        Windows, COOLDOWN, OPEN_FLOOR, RELEASE_FLOOR,
+        Windows, COOLDOWN, OPEN_FLOOR, PATIENCE, PAUSE, RELEASE_FLOOR,
     },
 };
 use std::time::Duration;
@@ -106,61 +106,86 @@ fn nondefault_settings_are_never_overwritten() {
     assert_eq!(Lease::Owned.decide(5, 5, 4, true), Retire);
     assert_eq!(Lease::Retired.decide(5, 5, 4, true), Leave);
 }
-fn view(now: u64, minimized: bool, quiet: bool, resident: u64) -> View {
+const GB: u64 = 1 << 30;
+/// The user is typing in Studio unless a test says otherwise.
+fn view(now: u64, resident: u64) -> View {
     View {
         now: Duration::from_secs(now),
-        minimized,
-        quiet,
+        minimized: false,
+        behind: false,
+        idle: Duration::ZERO,
         resident,
+    }
+}
+fn minimized(now: u64, resident: u64) -> View {
+    View {
+        minimized: true,
+        ..view(now, resident)
+    }
+}
+fn behind(now: u64, resident: u64) -> View {
+    View {
+        behind: true,
+        ..view(now, resident)
+    }
+}
+fn paused(now: u64, resident: u64) -> View {
+    View {
+        idle: PAUSE,
+        ..view(now, resident)
     }
 }
 #[test]
 fn a_minimized_editor_is_released_on_arrival_and_not_again() {
     let mut r = Release::default();
-    assert!(r.due(view(0, true, false, RELEASE_FLOOR)));
-    for second in 1..100 {
-        assert!(!r.due(view(second, true, true, RELEASE_FLOOR)));
-    }
-    assert!(!r.due(view(100, false, false, OPEN_FLOOR)));
-    assert!(r.due(view(101, true, false, OPEN_FLOOR)));
+    assert!(r.due(minimized(0, RELEASE_FLOOR)));
+    assert!((1..100).all(|s| !r.due(minimized(s, RELEASE_FLOOR))));
+    assert!(!r.due(view(100, OPEN_FLOOR)));
+    assert!(r.due(minimized(101, OPEN_FLOOR)));
     let mut small = Release::default();
-    assert!(!small.due(view(0, true, true, RELEASE_FLOOR - 1)));
+    assert!(!small.due(minimized(0, RELEASE_FLOOR - 1)));
 }
 #[test]
-fn an_open_editor_waits_for_loading_and_for_a_pause() {
-    const GB: u64 = 1 << 30;
+fn work_in_another_program_releases_studio_even_while_typing() {
+    let mut r = Release::default();
+    assert!((0..30).all(|s| !r.due(view(s, 2 * GB))));
+    // A quick look at another window is not enough.
+    assert!(!r.due(behind(30, 2 * GB)) && !r.due(behind(31, 2 * GB)));
+    assert!(!r.due(view(32, 2 * GB)));
+    assert!((33..36).all(|s| !r.due(behind(s, 2 * GB))));
+    assert!(r.due(behind(36, 2 * GB)));
+    let mut medium = Release::default();
+    assert!((0..100).any(|s| medium.due(behind(s, RELEASE_FLOOR))));
+}
+#[test]
+fn an_editor_in_front_waits_for_loading_and_for_a_pause() {
     let mut r = Release::default();
     // Loading. The size keeps changing, so nothing happens even when idle.
-    for second in 0..40 {
-        assert!(!r.due(view(second, false, true, GB + second * (64 << 20))));
-    }
+    assert!((0..40).all(|s| !r.due(paused(s, GB + s * (64 << 20)))));
     // Stable, but the user is working.
-    for second in 40..70 {
-        assert!(!r.due(view(second, false, false, 4 * GB)));
-    }
-    assert!(r.due(view(70, false, true, 4 * GB)));
+    assert!((40..70).all(|s| !r.due(view(s, 4 * GB))));
+    assert!(r.due(paused(70, 4 * GB)));
     // It reads back what it uses. That size becomes the new baseline.
-    for second in 71..2000 {
-        assert!(!r.due(view(second, false, true, 2 * GB)));
-    }
+    assert!((71..2000).all(|s| !r.due(paused(s, 2 * GB))));
     // Real growth later is released again.
-    assert!((2000..2020).any(|second| r.due(view(second, false, true, 3 * GB))));
+    assert!((2000..2020).any(|s| r.due(paused(s, 3 * GB))));
     let mut small = Release::default();
-    assert!((0..100).all(|s| !small.due(view(s, false, true, OPEN_FLOOR - 1))));
+    assert!((0..100).all(|s| !small.due(paused(s, OPEN_FLOOR - 1))));
+}
+#[test]
+fn a_process_that_never_holds_still_is_not_forgotten() {
+    let mut r = Release::default();
+    let moving = |s: u64| 2 * GB + (s / 10 % 2) * GB;
+    let first = (0..200).find(|&s| r.due(behind(s, moving(s))));
+    assert_eq!(first, Some(PATIENCE.as_secs()));
 }
 #[test]
 fn growth_is_not_released_before_the_cooldown() {
     let mut r = Release::default();
-    assert!(r.due(view(0, true, true, 4 << 30)));
-    for second in 1..COOLDOWN.as_secs() {
-        assert!(!r.due(view(
-            second,
-            true,
-            true,
-            if second < 130 { 1 << 30 } else { 4 << 30 }
-        )));
-    }
-    assert!(r.due(view(COOLDOWN.as_secs(), true, true, 4 << 30)));
+    let size = |s: u64| if s < 60 { GB } else { 4 * GB };
+    assert!(r.due(minimized(0, 4 * GB)));
+    assert!((1..COOLDOWN.as_secs()).all(|s| !r.due(minimized(s, size(s)))));
+    assert!(r.due(minimized(COOLDOWN.as_secs(), 4 * GB)));
 }
 #[test]
 fn newcomers_join_once_and_playtest_children_never_do() {

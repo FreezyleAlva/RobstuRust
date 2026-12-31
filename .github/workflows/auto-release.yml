@@ -1,0 +1,45 @@
+name: Release new version
+# A push to main with a new version in package.json is enough. Once the Windows
+# tests pass, this tags that commit and starts the Release workflow for the tag.
+on:
+  workflow_run:
+    workflows: ['Windows x64']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+jobs:
+  tag:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Tag the tested commit if its version has no release yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$SHA" --jq .content | base64 -d | jq -r .version)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Unexpected version: $version" >&2
+            exit 1
+          fi
+          tag="v$version"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "$tag already exists. Nothing to release."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$SHA" >/dev/null
+          # A tag made with this token does not trigger workflows by itself.
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"
+          echo "Started the release of $tag."

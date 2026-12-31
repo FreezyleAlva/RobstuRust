@@ -1,9 +1,15 @@
 <p align="center">
   <img src="assets/banner.svg" width="100%"
-    alt="RobstuRust 0.1.2, an external add-on for Roblox Studio on Windows x64, written in Rust by Freezyle of AlvaStudio, Indonesia">
+    alt="RobstuRust 0.1.3, an external add-on for Roblox Studio on Windows x64, written in Rust by Freezyle of AlvaStudio, Indonesia">
 </p>
 
 <p align="center">
+  <a href="https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/RobstuRust-windows-x64.zip"><img src="assets/button-download.svg" height="48" alt="Download RobstuRust for Windows x64"></a>
+  <a href="https://discord.gg/qQNG9vUWTk"><img src="assets/button-discord.svg" height="48" alt="Join the AlvaStudio Discord"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/FreezyleAlva/RobstuRust/releases/latest"><img src="https://img.shields.io/github/v/release/FreezyleAlva/RobstuRust?label=release&color=b7532c" alt="Latest release"></a>
   <a href="https://github.com/FreezyleAlva/RobstuRust/actions/workflows/windows.yml"><img src="https://github.com/FreezyleAlva/RobstuRust/actions/workflows/windows.yml/badge.svg" alt="Windows x64 test status"></a>
 </p>
 
@@ -11,13 +17,19 @@
   <a href="#quick-start"><b>Quick start</b></a> ·
   <a href="#commands"><b>Commands</b></a> ·
   <a href="#guides"><b>Guides</b></a> ·
-  <a href="#releases-and-build-provenance"><b>Releases</b></a> ·
+  <a href="CHANGELOG.md"><b>Changelog</b></a> ·
   <a href="#developer"><b>Developer</b></a>
 </p>
 
-# RobstuRust 0.1.2
+# RobstuRust 0.1.3
 
 **A Roblox Studio companion written in Rust.** RobstuRust gives RAM that Studio is not using back to Windows, monitors Studio's RAM and CPU, and packs glTF exports into GLB. It lives in the notification area next to the clock, so there is no plugin to install and no console window to keep open.
+
+```powershell
+irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex
+```
+
+Paste that line into PowerShell to install and start the latest version. It works beside the official Roblox Studio, never asks you to sign in to Roblox, and does not open or change your place files.
 
 > [!NOTE]
 > **Preview status.** Boost has been measured on one PC, so your numbers will differ. It lowers the physical RAM that Studio occupies. It does not lower Studio's CPU use or the memory Studio has reserved.
@@ -46,7 +58,7 @@ Click the icon next to the clock to open its menu. Windows may keep it behind th
 | Menu item | What it does |
 | --- | --- |
 | **Active** | Turns Boost on or off. Turning it off restores every policy. |
-| **Release RAM now** | Releases RAM from every open Studio immediately. |
+| **Release RAM now** | Optional. RAM is released automatically, but this does it immediately. |
 | **Always on (start with Windows)** | Starts RobstuRust when you sign in. Off by default. |
 | **Quit** | Restores every policy and closes RobstuRust. |
 
@@ -69,25 +81,42 @@ Run `trace` or `doctor` to see the numbers on your own PC.
 
 ## Quick start
 
-You need Windows x64, Roblox Studio and Node.js x64 version 20 or newer.
+You need 64-bit Windows 10 or 11 and Roblox Studio.
 
-### Run with npx
-
-Rust is not required. Open PowerShell and run the published release once.
+### One line in PowerShell
 
 ```powershell
-npx.cmd --yes https://github.com/FreezyleAlva/RobstuRust/releases/download/v0.1.2/robsturust-0.1.2.tgz start
+irm https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/install.ps1 | iex
 ```
 
-The icon appears next to the clock and you can close PowerShell. Studio windows you open later join automatically. Choose **Always on** in the menu if you want it after every sign-in, or **Quit** to turn it off. The same command updates an older version that is still running.
+This downloads the latest release, checks its SHA-256 checksum and starts RobstuRust for your user account. It needs no administrator rights, Node.js or Rust. You can read [install.ps1](install.ps1) first. Run the same line again to update.
 
-To check your PC and Studio without changing anything, replace `start` with `doctor`. You can also download the file from the [Releases page](https://github.com/FreezyleAlva/RobstuRust/releases) and [verify where it came from](#releases-and-build-provenance) first.
+### Without a terminal
 
-`start` copies two small programs to `%LOCALAPPDATA%\RobstuRust\app`, because the npx cache can be cleared at any time. To remove RobstuRust, turn off **Always on**, choose **Quit**, then delete the `RobstuRust` folder in `%LOCALAPPDATA%`.
+1. Download [RobstuRust-windows-x64.zip](https://github.com/FreezyleAlva/RobstuRust/releases/latest/download/RobstuRust-windows-x64.zip) and extract it.
+2. Double-click `robsturust-tray.exe`.
+
+The program is not code-signed yet, so Windows SmartScreen may show a warning. Choose **More info**, then **Run anyway** if you trust the download. You can [verify where it came from](#releases-and-build-provenance) first.
+
+### With npx
+
+With Node.js x64 version 20 or newer:
+
+```powershell
+npx.cmd --yes https://github.com/FreezyleAlva/RobstuRust/releases/download/v0.1.3/robsturust-0.1.3.tgz start
+```
+
+Replace `start` with `doctor` to check your PC and Studio without changing anything.
+
+### After it starts
+
+The orange gear appears next to the clock, and you can close PowerShell. RAM is released on its own while you work. Studio windows you open later join automatically. Choose **Always on** in the menu to start it with Windows, or **Quit** to turn it off.
+
+`start` copies two small programs to `%LOCALAPPDATA%\RobstuRust\app`, so that it does not depend on the downloaded files. To remove RobstuRust, turn off **Always on**, choose **Quit**, then delete the `RobstuRust` folder in `%LOCALAPPDATA%`.
 
 ### From source
 
-Also install stable Rust for x64 and the Windows linker. Open PowerShell in the folder that contains `package.json`.
+Install Node.js x64 version 20 or newer, stable Rust for x64 and the Windows linker. Open PowerShell in the folder that contains `package.json`.
 
 ```powershell
 npm.cmd run build
@@ -98,10 +127,10 @@ npx.cmd . start
 
 | File | Contents |
 | --- | --- |
-| `robsturust-0.1.2.tgz` | npm package with the compiled Windows program. |
-| `RobstuRust-0.1.2.zip` | Rust source, Node.js code, tests and GitHub workflows. Contains no `.exe`. |
+| `robsturust-0.1.3.tgz` | npm package with the compiled Windows program. |
+| `RobstuRust-0.1.3.zip` | Rust source, Node.js code, tests and GitHub workflows. Contains no `.exe`. |
 
-The examples below use `npx.cmd .` from the source folder. With the published release, replace the dot with the npx link above, or with `.\robsturust-0.1.2.tgz` if you downloaded it.
+The examples below use `npx.cmd .` from the source folder. With the published release, replace the dot with the npx link above, or with `.\robsturust-0.1.3.tgz` if you downloaded it.
 
 > [!TIP]
 > Program messages and `--help` are currently in Indonesian.
@@ -110,7 +139,7 @@ The examples below use `npx.cmd .` from the source folder. With the published re
 
 | Command | Purpose |
 | --- | --- |
-| `start` | Turns Boost on in the notification area until you quit. |
+| `start` | Turns Boost on in the notification area until you quit. Add `--always` to start it with Windows too. |
 | `stop` | Quits the notification area icon. |
 | `boost` | Runs Boost in the current terminal for 30 minutes, or for `--seconds N`. |
 | `bench` | Tests Normal and Boost one after the other. |
@@ -140,9 +169,11 @@ Run `npx.cmd . --help` to see every option.
 | Every window of a candidate stays minimized for 8 seconds | Requests EcoQoS on Windows 11, or LowQoS on Windows 10 where available. Windows decides the scheduling. |
 | Available RAM drops below 15% | For the same candidates only, requests Below Normal memory priority. Returns to Normal once at least 22% is available or a window is visible. |
 | Windows denies access, the API is missing or a policy is already set | Shows a message. Changes made by other applications are respected. |
-| An open editor uses at least 1 GB, its size has been stable for 10 seconds, and there has been no keyboard or mouse input for 3 seconds | Releases its physical RAM. |
+| You have been working in another program for 3 seconds, and Studio uses at least 512 MB | Releases its physical RAM, even while you type. |
+| Studio is in front, uses at least 1 GB, and there has been no keyboard or mouse input for 1.5 seconds | Releases its physical RAM. |
+| Studio is still loading | Waits until its size has been stable for 10 seconds, or for 1 minute at most. |
 | An editor using at least 512 MB is minimized for 8 seconds | Releases its physical RAM. |
-| Studio grows by a third after a release | Releases again, at most once every 5 minutes. |
+| Studio grows by a quarter after a release | Releases again, at most once every 2 minutes. |
 | `boost --keep-ram` | Never releases RAM. |
 | Optional `--idle-timers` | Asks Windows to ignore high-resolution timer requests in the background. This can change callback timing. Off by default. |
 
@@ -259,14 +290,14 @@ The `map` and `play` aliases perform a normal launch. The `focus` alias runs Boo
 
 This repository contains source only. Locally compiled binaries are ignored by Git. The npm package is marked `private: true` so it cannot be published to the registry by accident.
 
-The [release workflow](.github/workflows/release.yml) is triggered by a tag that matches the version, such as `v0.1.2`. It calls the Windows tests, rebuilds from a clean checkout, creates attestations for the .exe, the .tgz and SHA256SUMS, verifies them, then creates a GitHub Release. Restrict who can push tags and review workflow changes before each release.
+Releases are automatic. When a push to `main` changes the version in `package.json` and the Windows tests pass, [auto-release.yml](.github/workflows/auto-release.yml) tags that commit and starts the [release workflow](.github/workflows/release.yml). It runs the tests again, rebuilds from a clean checkout, creates attestations for every file, verifies them, then publishes a GitHub Release with the matching section of the [changelog](CHANGELOG.md). Restrict who can push to `main` and review workflow changes before each release.
 
 After a release has been published by the workflow, verify and run it as shown below. This does not apply to local preview builds, which have no attestation.
 
 ```powershell
 $repo = 'FreezyleAlva/RobstuRust'
-$tag = 'v0.1.2'
-$pkg = 'robsturust-0.1.2.tgz'
+$tag = 'v0.1.3'
+$pkg = 'robsturust-0.1.3.tgz'
 gh release download $tag --repo $repo --pattern $pkg --pattern 'robsturust.exe'
 if ($LASTEXITCODE) { throw 'Download failed' }
 foreach ($file in @($pkg,'robsturust.exe')) {
@@ -280,7 +311,7 @@ npx.cmd --yes ".\$pkg" doctor
 
 ### Run a release with one command
 
-From a source checkout you have reviewed, use a recent GitHub CLI that is installed in Program Files and signed in. This needs a published release tagged v0.1.2.
+From a source checkout you have reviewed, use a recent GitHub CLI that is installed in Program Files and signed in. This needs a published release tagged v0.1.3.
 
 ```powershell
 npx.cmd . --release FreezyleAlva/RobstuRust start
@@ -290,6 +321,7 @@ This mode needs an internet connection, does not need the Rust toolchain and onl
 
 ## More documentation
 
+- [Changelog](CHANGELOG.md)
 - [Research notes](RESEARCH.md) (Indonesian)
 - [QA scenarios](TESTING.md) (Indonesian)
 - [Dependency licenses](THIRD_PARTY.md)
@@ -300,7 +332,7 @@ This mode needs an internet connection, does not need the Rust toolchain and onl
 
 **Freezyle · AlvaStudio**<br>
 Roblox developer from Indonesia.<br>
-[github.com/FreezyleAlva](https://github.com/FreezyleAlva)
+[Discord](https://discord.gg/qQNG9vUWTk) · [GitHub](https://github.com/FreezyleAlva)
 
 <br clear="left">
 

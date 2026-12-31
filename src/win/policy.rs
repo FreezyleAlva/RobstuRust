@@ -252,7 +252,8 @@ impl Target {
         &mut self,
         now: Duration,
         minimized: bool,
-        quiet: bool,
+        behind: bool,
+        idle: Duration,
     ) -> Option<Freed> {
         if self.release.is_none() || !self.running() {
             return None;
@@ -263,7 +264,8 @@ impl Target {
             .due(View {
                 now,
                 minimized,
-                quiet,
+                behind,
+                idle,
                 resident,
             })
             .then(|| self.empty())

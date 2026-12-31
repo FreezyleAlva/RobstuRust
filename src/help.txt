@@ -1,4 +1,4 @@
-RobstuRust 0.1.2   |   Add-on eksternal untuk Roblox Studio   |   Windows x64
+RobstuRust 0.1.3   |   Add-on eksternal untuk Roblox Studio   |   Windows x64
 
 Dibuat di Indonesia oleh Freezyle, AlvaStudio.
 Proyek independen. Jalankan di luar Studio melalui npx atau robsturust.exe.
@@ -24,6 +24,7 @@ Opsi
                       watch 5..600. Standar 1800, 45, 120 dan 20 detik.
   --pid N             Batasi boost atau bench ke satu kandidat. Pilih PID untuk watch.
   --idle-timers       Opsional di boost dan bench. Dapat mengubah ketepatan timer latar.
+  --always            Opsional di start. Nyalakan juga setiap kali masuk Windows.
   --keep-ram          Opsional di boost. Jangan lepas RAM fisik.
   --delay N           Jeda 0..60 detik sebelum trace. Gunakan 8 untuk berpindah ke Studio.
   --reverse           Uji Boost lebih dahulu di bench.
@@ -31,7 +32,7 @@ Opsi
   --version           Tampilkan versi.
 
 Biarkan proses server, klien, ekspor dan animasi penting selalu terlihat.
-RAM fisik dilepas saat Studio diminimalkan, atau saat terbuka, stabil dan tidak ada
-ketikan atau gerakan mouse 3 detik. Data tetap utuh.
+RAM fisik dilepas otomatis saat Studio diminimalkan, saat Anda memakai program lain,
+atau saat Anda berhenti sebentar. Data tetap utuh.
 Prioritas memori diturunkan hanya ketika RAM tersedia di bawah 15%.
 Tidak ada pengaturan kualitas atau pengubahan status plugin.

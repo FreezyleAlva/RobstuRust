@@ -2,6 +2,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # auto-release.yml starts this for the tag it creates.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -30,6 +32,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -cne 'tag') { throw 'Start this workflow from a version tag' }
           if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$' -or $env:GITHUB_REF_NAME -cne "v$version") { throw 'Tag and package differ' }
           if ((Test-Path native) -or (git ls-files -- '*.exe' 'native/*')) { throw 'Do not commit compiled artifacts' }
           git diff --exit-code
@@ -40,8 +43,14 @@ jobs:
           npm.cmd pack --ignore-scripts --pack-destination dist
           npx.cmd --yes "./dist/robsturust-$version.tgz" --verify
           npx.cmd --yes "./dist/robsturust-$version.tgz" normal --dry-run
+          Compress-Archive -Path native/robsturust.exe, native/robsturust-tray.exe, README.md, THIRD_PARTY.md, notices -DestinationPath dist/RobstuRust-windows-x64.zip
+          Copy-Item install.ps1 dist/install.ps1
+          $text = (Get-Content CHANGELOG.md -Raw) -replace "`r", ''
+          $match = [regex]::Match($text, "(?ms)^## $([regex]::Escape($version))\n+(.*?)(?=^## |\z)")
+          if (-not $match.Success) { throw 'CHANGELOG.md has no section for this version' }
+          Set-Content -Path notes.md -Value $match.Groups[1].Value.Trim() -Encoding utf8
           $entries = Get-ChildItem dist -File
-          if ($entries.Count -ne 2) { throw 'Unexpected assets' }
+          if ($entries.Count -ne 4) { throw 'Unexpected assets' }
           $entries | Sort-Object Name | ForEach-Object {
             $digest = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$digest  $($_.Name)"
@@ -60,4 +69,4 @@ jobs:
           foreach ($artifact in $files) {
             gh attestation verify $artifact --repo $env:GITHUB_REPOSITORY --signer-workflow "$env:GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref $env:GITHUB_REF --source-digest $env:GITHUB_SHA --deny-self-hosted-runners
           }
-          gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --verify-tag --generate-notes --title "RobstuRust $env:GITHUB_REF_NAME"
+          gh release create $env:GITHUB_REF_NAME @files --repo $env:GITHUB_REPOSITORY --verify-tag --notes-file notes.md --title "RobstuRust $env:GITHUB_REF_NAME"

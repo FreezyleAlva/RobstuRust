@@ -55,14 +55,20 @@ impl Gate {
 
 /// Smallest resident size worth releasing. Below it, a release only adds faults.
 pub const RELEASE_FLOOR: u64 = 512 << 20;
-/// An open editor needs more to justify the pages it will read back.
+/// An editor in front needs more to justify the pages it will read back.
 pub const OPEN_FLOOR: u64 = 1 << 30;
 /// Window used to decide that Studio has finished loading.
 pub const STEADY: Duration = Duration::from_secs(10);
+/// A process that never holds still is released anyway after this time.
+pub const PATIENCE: Duration = Duration::from_secs(60);
+/// Studio has been behind another program for this long.
+pub const AWAY: Duration = Duration::from_secs(3);
+/// Pause in keyboard and mouse input while Studio is in front.
+pub const PAUSE: Duration = Duration::from_millis(1500);
 /// Studio reads back what it really uses within this time.
-pub const SETTLE: Duration = Duration::from_secs(120);
+pub const SETTLE: Duration = Duration::from_secs(45);
 /// Shortest time between two automatic releases of one process.
-pub const COOLDOWN: Duration = Duration::from_secs(300);
+pub const COOLDOWN: Duration = Duration::from_secs(120);
 
 /// One observation of an authenticated process.
 #[derive(Clone, Copy, Debug)]
@@ -70,17 +76,22 @@ pub struct View {
     pub now: Duration,
     /// Every window has been minimized for the grace period.
     pub minimized: bool,
-    /// No keyboard or mouse input for a moment.
-    pub quiet: bool,
+    /// Another program is in front.
+    pub behind: bool,
+    /// Time since the last keyboard or mouse input.
+    pub idle: Duration,
     pub resident: u64,
 }
 
-/// Decides when physical RAM goes back to Windows. A minimized editor is
-/// released on arrival. An open editor is released once it stops growing and
-/// the user pauses. Both repeat only after real growth and a cooldown.
+/// Decides when physical RAM goes back to Windows, without any click. A
+/// minimized editor is released on arrival. An open editor is released once it
+/// has loaded and the user works elsewhere or pauses. Both repeat only after
+/// real growth and a cooldown, so Studio is not emptied in a loop.
 #[derive(Default, Debug)]
 pub struct Release {
     parked: bool,
+    seen: Option<Duration>,
+    behind: Option<Duration>,
     steady: bool,
     base: Option<(Duration, u64)>,
     last: Option<Duration>,
@@ -88,6 +99,8 @@ pub struct Release {
 }
 impl Release {
     pub fn due(&mut self, v: View) -> bool {
+        let since = |t: Duration| v.now.saturating_sub(t);
+        let seen = *self.seen.get_or_insert(v.now);
         let arrived = v.minimized && !self.parked;
         if !v.minimized && self.parked && self.last.is_some() {
             // Learn the size in use again. The minimized size is not a baseline.
@@ -95,21 +108,27 @@ impl Release {
             self.settled = None;
         }
         self.parked = v.minimized;
-        let age = self.last.map(|t| v.now.saturating_sub(t));
+        self.behind = v.behind.then(|| self.behind.unwrap_or(v.now));
+        let away = self.behind.is_some_and(|t| since(t) >= AWAY);
+        let age = self.last.map(since);
         if self.settled.is_none() && age.is_some_and(|a| a >= SETTLE) {
             self.settled = Some(v.resident);
         }
         let (from, before) = *self.base.get_or_insert((v.now, v.resident));
-        if v.now.saturating_sub(from) >= STEADY {
+        if since(from) >= STEADY {
             self.steady = before.abs_diff(v.resident).saturating_mul(20) <= before;
             self.base = Some((v.now, v.resident));
         }
         let regrown = age.is_some_and(|a| a >= COOLDOWN)
-            && self.settled.is_some_and(|s| v.resident >= s + s / 3);
+            && self.settled.is_some_and(|s| v.resident >= s + s / 4);
         let due = if v.minimized {
             v.resident >= RELEASE_FLOOR && (arrived || regrown)
         } else {
-            v.resident >= OPEN_FLOOR && self.steady && v.quiet && (age.is_none() || regrown)
+            let floor = if away { RELEASE_FLOOR } else { OPEN_FLOOR };
+            v.resident >= floor
+                && (away || v.idle >= PAUSE)
+                && (self.steady || since(seen) >= PATIENCE)
+                && (age.is_none() || regrown)
         };
         if due {
             self.done(v.now);

@@ -17,7 +17,6 @@ use std::{
 };
 
 const SCAN: Duration = Duration::from_secs(5);
-const QUIET: Duration = Duration::from_secs(3);
 
 pub struct Watch {
     targets: Vec<Target>,
@@ -90,7 +89,7 @@ impl Watch {
         let screen = Screen::read(&ids)?;
         let ram = usage::memory()?;
         let pressure = self.pressure.update(ram.ullAvailPhys, ram.ullTotalPhys);
-        let quiet = usage::input_idle() >= QUIET;
+        let idle = usage::input_idle();
         let now = self.begin.elapsed();
         let mut freed = vec![];
         let mut failed = vec![];
@@ -98,7 +97,11 @@ impl Watch {
             let fg = foreground();
             let fg = if fg == screen.active { fg } else { 0 };
             match t.tick(now, screen.get(t.pid), fg, pressure, true) {
-                Ok(minimized) => freed.extend(t.release_when_due(now, minimized, quiet)),
+                Ok(minimized) => {
+                    // An unknown foreground counts as Studio, so nothing is assumed.
+                    let behind = fg != 0 && fg != t.pid;
+                    freed.extend(t.release_when_due(now, minimized, behind, idle));
+                }
                 Err(e) => {
                     eprintln!("{e}");
                     failed.push(t.pid);

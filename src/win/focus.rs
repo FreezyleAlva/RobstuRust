@@ -147,7 +147,7 @@ pub fn run(o: &Options) -> AppResult<()> {
         o.seconds
     );
     if !o.keep_ram {
-        println!("RAM dilepas saat Studio diminimalkan 8 detik, atau saat terbuka dan Anda berhenti mengetik sebentar.");
+        println!("RAM dilepas saat Studio diminimalkan 8 detik, saat Anda pindah ke program lain, atau saat Anda berhenti sebentar.");
     }
     let mut alone = false;
     while !control::stopped() && begin.elapsed() < duration {

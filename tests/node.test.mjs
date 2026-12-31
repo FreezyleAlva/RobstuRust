@@ -19,6 +19,10 @@ test('help and version are independent of current directory',()=>{
   assert.ok(readme.includes('robsturust-'+pkg.version+'.tgz'));
   assert.ok(readme.includes('RobstuRust-'+pkg.version+'.zip'));
   assert.match(invoke(['--help']).stdout,new RegExp(pkg.version.replaceAll('.','\\.')));
+  const asset='RobstuRust-windows-x64.zip';
+  const read=(path)=>readFileSync(join(root,path),'utf8');
+  assert.ok(read('CHANGELOG.md').includes('\n## '+pkg.version+'\n'));
+  for (const path of ['README.md','install.ps1','.github/workflows/release.yml']) assert.ok(read(path).includes(asset),path);
   for (const item of ['preinstall','postinstall','prepare','install']) assert.equal(pkg.scripts[item],undefined);
 });
 test('integrity and machine type of release',()=>{

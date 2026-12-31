@@ -444,7 +444,7 @@ pub fn run(options: Options) -> AppResult<()> {
         state.show(true);
         state.say(
             "RobstuRust is on",
-            "It stays here while you work. Click the icon to pause it, keep it always on or quit.",
+            "Studio RAM is released automatically. Click the icon to pause it, keep it always on or quit.",
             false,
         );
         STATE.with(|s| *s.borrow_mut() = Some(state));
@@ -550,18 +550,35 @@ fn keep_streams() {
     }
 }
 
-pub fn start() -> AppResult<()> {
-    if let Some(window) = find() {
-        if title(window) == TITLE {
+pub fn start(always: bool) -> AppResult<()> {
+    let already = match find() {
+        Some(window) if title(window) == TITLE => {
             // SAFETY: a private message without pointers.
             unsafe {
                 PostMessageW(window, HELLO, 0, 0);
             }
-            println!("RobstuRust sudah aktif. Cari ikonnya di pojok kanan taskbar.");
-            return Ok(());
+            true
         }
-        end(window)?;
+        Some(window) => {
+            end(window)?;
+            false
+        }
+        None => false,
+    };
+    if already {
+        println!("RobstuRust sudah aktif. Cari ikonnya di pojok kanan taskbar.");
+    } else {
+        launch()?;
+        println!("RobstuRust aktif di pojok kanan taskbar. Terminal ini boleh ditutup.");
+        println!("RAM Studio dilepas otomatis. Klik ikonnya untuk jeda atau keluar.");
     }
+    if always {
+        startup::set(true)?;
+        println!("RobstuRust juga akan menyala setiap kali Anda masuk Windows.");
+    }
+    Ok(())
+}
+fn launch() -> AppResult<()> {
     let here = env::current_exe().map_err(|e| e.to_string())?;
     let home = startup::home()?;
     let exe = install(&here, &home)?;
@@ -575,12 +592,11 @@ pub fn start() -> AppResult<()> {
         .creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP)
         .spawn()
         .map_err(|e| format!("Ikon gagal dijalankan ({e})."))?;
-    if !wait(|| find().is_some()) {
-        return Err("Ikon tidak muncul. Coba jalankan boost untuk melihat pesannya.".into());
+    if wait(|| find().is_some()) {
+        Ok(())
+    } else {
+        Err("Ikon tidak muncul. Coba jalankan boost untuk melihat pesannya.".into())
     }
-    println!("RobstuRust aktif di pojok kanan taskbar. Terminal ini boleh ditutup.");
-    println!("Klik ikonnya untuk jeda, selalu nyala atau keluar. Bisa juga lewat perintah stop.");
-    Ok(())
 }
 pub fn stop() -> AppResult<()> {
     match find() {

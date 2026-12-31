@@ -162,7 +162,7 @@ pub fn run(o: &Options, place: Option<&Path>) -> AppResult<()> {
         return Err("Nama laporan sudah ada. Pilih nama baru.".into());
     }
     match o.action {
-        Action::Start => return tray::start(),
+        Action::Start => return tray::start(o.always),
         Action::Stop => return tray::stop(),
         Action::Tray => return tray::run(o.clone()),
         Action::Boost => return focus::run(o),

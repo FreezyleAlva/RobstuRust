@@ -1,12 +1,12 @@
-# Validasi 0.1.2
+# Validasi 0.1.3
 
-Versi 0.1.2 memindahkan `start` ke ikon di pojok taskbar, melepas RAM tanpa minimize dan mengikutkan Studio yang baru dibuka. Versi 0.1.1 menambahkan pelepasan RAM fisik di Boost dan opsi `--keep-ram`. Versi 0.1.0 adalah rilis publik pertama. Angka pengemasan GLB di bawah berasal dari pengujian build internal sebelum penomoran ini.
+Versi 0.1.3 melepas RAM saat Anda memakai program lain dan menerbitkan rilis otomatis. Versi 0.1.2 memindahkan `start` ke ikon di pojok taskbar, melepas RAM tanpa minimize dan mengikutkan Studio yang baru dibuka. Versi 0.1.1 menambahkan pelepasan RAM fisik di Boost dan opsi `--keep-ram`. Versi 0.1.0 adalah rilis publik pertama. Angka pengemasan GLB di bawah berasal dari pengujian build internal sebelum penomoran ini.
 
 ## Hasil lokal
 
 | Pemeriksaan | Hasil |
 | --- | --- |
-| Rust di Windows x64 | 28 tes lulus. Mencakup pemilihan target, jeda, pemulihan, batas opsi, hasil regresi, ambang RAM, GLB dan dua nama executable. |
+| Rust di Windows x64 | 30 tes lulus. Mencakup pemilihan target, jeda, pemulihan, batas opsi, hasil regresi, ambang RAM, GLB dan dua nama executable. |
 | Node.js | 9 tes lulus. Termasuk perubahan biner, profil Luau LSP, penolakan sampel bias dan beban yang berpindah ke proses lain. Dua tes simulasi memeriksa argumen GitHub CLI dan penolakan verifikasi, tanpa menghubungi GitHub. |
 | Format dan Clippy | Target Windows GNU x64 lolos dengan peringatan dianggap gagal. |
 | Windows x64 | Kompilasi silang program rilis dan kompilasi tes. Biner lokal memakai target GNU. Workflow publik membangun ulang dengan toolchain Windows. |
@@ -14,6 +14,8 @@ Versi 0.1.2 memindahkan `start` ke ikon di pojok taskbar, melepas RAM tanpa mini
 | HTML lokal | Interaksi browser headless pada 390 dan 1360 piksel. Pemilih enam metrik, pemilih proses, slider, lebar konten dan error JavaScript diperiksa pada data sintetis. |
 | Roblox Studio dan Windows nyata | Diuji 31 Desember 2026 pada Windows 11 build 26100, 8 CPU logis, RAM 10 GB, Studio 0.751. `normal`, `doctor`, `trace`, `boost` dan `start` berjalan. Pembacaan Windows terpisah memastikan EcoQoS dan prioritas memori aktif sekitar 8 detik setelah jendela diminimalkan, lalu pulih sekitar 1 detik setelah dibuka. |
 | Ikon pojok taskbar | Diuji di Windows 11 dengan klik asli pada menu. Active, Release RAM now, Always on dan Quit bekerja. Studio yang dibuka setelah ikon aktif ikut otomatis. Ikon memakai sekitar 20 MB RAM. |
+| Pelepasan otomatis 0.1.3 | Tanpa klik dan tanpa minimize. Studio di depan tanpa input turun dari 2.240 ke 191 MiB sekitar 35 detik setelah dibuka. Studio di belakang program lain turun dari 855 ke 149 MiB sementara mouse terus bergerak. |
+| Pemasang satu baris | Diuji dengan server lokal. Memasang dan menyalakan ikon dalam sekitar 1 detik, menolak berkas dengan checksum salah dan tidak meninggalkan folder sementara. |
 | Tanpa minimize | Studio tetap terlihat. RAM turun dari 2.401 ke 115 MiB, lalu 420 MiB setelah 15 detik. RAM bebas naik dari 1.187 ke 2.475 MiB. |
 | Pelepasan RAM fisik | Map 4.837 part turun dari 2.135 ke 443 MiB dan RAM bebas naik dari 625 ke 1.960 MiB. Map 10.066 part turun dari 2.454 ke 335 MiB. Jumlah objek, posisi, ukuran dan sidik script sama sebelum dan sesudah. Commit privat tidak berubah. |
 | Kelancaran sesudah pelepasan | Dengan RAM bebas sekitar 1 GB, kamera berputar 50 FPS dengan frame terlama 35 ms, setara pembanding tanpa pelepasan. Dengan RAM bebas di bawah 200 MB, jeda pertama mencapai 1 sampai 2 detik. |
@@ -51,8 +53,8 @@ npm.cmd run build
 npm.cmd test
 npm.cmd run verify
 npm.cmd pack --ignore-scripts
-npx.cmd --yes .\robsturust-0.1.2.tgz --verify
-npx.cmd --yes .\robsturust-0.1.2.tgz normal --dry-run
+npx.cmd --yes .\robsturust-0.1.3.tgz --verify
+npx.cmd --yes .\robsturust-0.1.3.tgz normal --dry-run
 ```
 
 ## Matriks verifikasi di PC dengan Studio

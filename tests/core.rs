@@ -186,6 +186,8 @@ fn flags_are_bounded_and_specific() {
     );
     assert!(parse(&["boost", "--keep-ram"]).unwrap().keep_ram);
     assert_eq!(parse(&["start"]).unwrap().action, Action::Start);
+    assert!(!parse(&["start"]).unwrap().always);
+    assert!(parse(&["start", "--always"]).unwrap().always);
     assert_eq!(parse(&["stop"]).unwrap().action, Action::Stop);
     assert!(parse(&["start", "--seconds", "14400"])
         .unwrap_err()
@@ -203,6 +205,7 @@ fn flags_are_bounded_and_specific() {
         &["bench", "--out", "trace.html"],
         &["start", "--studio", "fake.exe"],
         &["stop", "--pid", "3"],
+        &["boost", "--always"],
         &["trace", "--seconds", "--out"],
         &["trace", "--delay", "true"],
         &["trace", "--idle-timers"],
